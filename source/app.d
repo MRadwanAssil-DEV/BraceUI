@@ -1,26 +1,47 @@
 import braceui;
+import core.sys.freebsd.sys.mount;
 
-class Box : View {
+class HomePage : View {
+   override View content() {
+        return new View()
+            .setSize(200, 300)
+            .setBorderRadius(20)
+            .setBackgroundColor(0, 0, 255, 255);
+    }
+}
+
+class GreetingsPage : View {
     override View content() {
         return new View()
-            .setSize(100, 100)
-            .setBackgroundColor(Color(255, 0, 0, 100))
-            .setBorderRadius(10);
+            .setSize(200, 200)
+            .setBorderRadius(20)
+            .setBackgroundColor(255, 0, 0, 255);
     }
 }
 
 class ContentView : View {
+    View greetingsPageRef;
+    View homePageRef;
+
+    this() {
+        this.setChildren(
+            new GreetingsPage()
+                .setReference(this.greetingsPageRef),
+            new HomePage()
+                .setReference(homePageRef)
+                .unMount()
+        );
+    }
+
     override void eachEvent(SDL_Event event) {
         switch (event.key.key) {
-            case (SDLK_D):
-                this.addChild(new Box());
+            case (SDLK_1):
+                this.greetingsPageRef.unMount();
+                this.homePageRef.mount();
                 break;
-            case (SDLK_A):
-                if (this.style.flexDirection == FLEX_DIRECTION.ROW) {
-                    this.setFlexDirection(FLEX_DIRECTION.COLUMN);
-                    return;
-                }
-                this.setFlexDirection(FLEX_DIRECTION.ROW);
+            case (SDLK_2):
+                this.greetingsPageRef.mount();
+                this.homePageRef.unMount();
                 break;
             default:
                 break;
@@ -34,10 +55,10 @@ void main() {
         .setWindowSize(800, 600)
         .setContent(new ContentView()
             .setBackgroundColor(Color(255, 255, 255, 255))
-            .setMargin(20)
+            .setMargin(10)
             .setBorderRadius(30)
             .setGap(10)
-            .setPadding(20)
+            .setPadding(10)
         )
         .openWindow();
 }

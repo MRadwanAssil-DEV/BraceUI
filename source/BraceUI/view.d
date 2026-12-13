@@ -27,7 +27,33 @@ class View : NodeElement {
         return;
     }
 
-   void runEventHandler(SDL_Event event) {
+    void mountChildAndUnMountChild() {
+        View[] nextChildren;
+        foreach (idx, child; children) {
+            if (!child.isMounted) {
+                unMountedChildren ~= UnMountedChild(child, idx);
+            } else {
+                nextChildren ~= child;
+            }
+        }
+        children = nextChildren;
+
+        UnMountedChild[] nextUnmounted;
+        foreach (entry; unMountedChildren) {
+            if (entry.view.isMounted) {
+                if (entry.index <= children.length) {
+                    children = children[0 .. entry.index] ~ entry.view ~ children[entry.index .. $];
+                } else {
+                    children ~= entry.view;
+                }
+            } else {
+                nextUnmounted ~= entry;
+            }
+        }
+        unMountedChildren = nextUnmounted;
+    }
+
+    void runEventHandler(SDL_Event event) {
         if (this is null) {
             return;
         }
@@ -76,6 +102,7 @@ class View : NodeElement {
     }
 
     void calculateLayout() {
+        this.mountChildAndUnMountChild();
         calculateLayoutAt(this.style.frame.offsetX, this.style.frame.offsetY);
     }
 

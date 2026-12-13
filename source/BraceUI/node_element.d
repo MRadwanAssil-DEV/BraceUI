@@ -3,11 +3,32 @@ import view;
 
 private bool isDirty = true;
 
+struct UnMountedChild {
+    View view;
+    size_t index;
+}
+
 abstract class NodeElement {
     public Style style;
     public View[] children = [];
+    public UnMountedChild[] unMountedChildren = [];
+
+    bool isMounted = true;
 
     abstract View mySelf();
+
+    View mount() {
+        this.isMounted = true;
+        this.markDirty();
+        return this.mySelf();
+    }
+
+    View unMount() {
+        this.isMounted = false;
+        this.markDirty();
+        return this.mySelf();
+    }
+
 
     public View setChildren(View[] children...) {
         this.children = children.dup;
