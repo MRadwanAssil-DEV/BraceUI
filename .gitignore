@@ -1,0 +1,17 @@
+.dub
+docs.json
+__dummy.html
+docs/
+/braceui
+braceui.so
+braceui.dylib
+braceui.dll
+libbraceui.a
+braceui.a
+braceui.lib
+braceui-test-*
+*.exe
+*.pdb
+*.o
+*.obj
+*.lst
