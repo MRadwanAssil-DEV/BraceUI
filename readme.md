@@ -39,7 +39,60 @@ During `render(SDL_Renderer*)`:
 
 ## Examples
 
-### Example 1: Mouse-Driven Multi-Curve Grid (`CurveCell` + `ContentView`)
+### Example 1: Dynamic Flexbox Container (`Box` + `ContentView`)
+- Defines a `Box` component (`100x100`, semi-transparent red background, `10` border radius) inside `content()`.
+- `ContentView` listens for key events:
+  - Pressing `D` appends a new `Box` child.
+  - Pressing `A` toggles `flexDirection` between `FLEX_DIRECTION.ROW` and `FLEX_DIRECTION.COLUMN`.
+- The root `ContentView` is configured with margins, padding, gap, border radius, and background color inside `Viewport`.
+
+```d
+import braceui;
+
+class Box : View {
+    override View content() {
+        return new View()
+            .setSize(100, 100)
+            .setBackgroundColor(Color(255, 0, 0, 100))
+            .setBorderRadius(10);
+    }
+}
+
+class ContentView : View {
+    override void eachEvent(SDL_Event event) {
+        switch (event.key.key) {
+            case (SDLK_D):
+                this.addChild(new Box());
+                break;
+            case (SDLK_A):
+                if (this.style.flexDirection == FLEX_DIRECTION.ROW) {
+                    this.setFlexDirection(FLEX_DIRECTION.COLUMN);
+                    return;
+                }
+                this.setFlexDirection(FLEX_DIRECTION.ROW);
+                break;
+            default:
+                break;
+        }
+    }
+}
+
+void main() {
+    Viewport()
+        .setTitle("BraceUI")
+        .setWindowSize(800, 600)
+        .setContent(new ContentView()
+            .setBackgroundColor(Color(255, 255, 255, 255))
+            .setMargin(20)
+            .setBorderRadius(30)
+            .setGap(10)
+            .setPadding(20)
+        )
+        .openWindow();
+}
+```
+
+### Example 2: Mouse-Driven Multi-Curve Grid (`CurveCell` + `ContentView`)
 - Tracks `mouseX` and `mouseY` on `SDL_EVENT_MOUSE_MOTION` and calls `setState` to rebuild curve cells.
 - Generates `curveCount` (`3`) cubic Bezier curves from `(50, 180)` to `(max(50, mouseX), max(180, mouseY))` with spread and arch offsets.
 - Samples points along each curve, checks nearby grid cells (`step = 16`) within `maxReach` using point-to-segment distance, computes coverage and interpolation factor `t`, deduplicates cells by grid coordinate key `(gx, gy)` keeping highest coverage, and spawns `ABSOLUTE`-positioned `CurveCell` views colored by curve index, progress `t`, coverage, and tip state.
@@ -282,59 +335,6 @@ void main() {
         .setTitle("BraceUI")
         .setWindowSize(800, 600)
         .setContent(new ContentView())
-        .openWindow();
-}
-```
-
-### Example 2: Dynamic Flexbox Container (`Box` + `ContentView`)
-- Defines a `Box` component (`100x100`, semi-transparent red background, `10` border radius) inside `content()`.
-- `ContentView` listens for key events:
-  - Pressing `D` appends a new `Box` child.
-  - Pressing `A` toggles `flexDirection` between `FLEX_DIRECTION.ROW` and `FLEX_DIRECTION.COLUMN`.
-- The root `ContentView` is configured with margins, padding, gap, border radius, and background color inside `Viewport`.
-
-```d
-import braceui;
-
-class Box : View {
-    override View content() {
-        return new View()
-            .setSize(100, 100)
-            .setBackgroundColor(Color(255, 0, 0, 100))
-            .setBorderRadius(10);
-    }
-}
-
-class ContentView : View {
-    override void eachEvent(SDL_Event event) {
-        switch (event.key.key) {
-            case (SDLK_D):
-                this.addChild(new Box());
-                break;
-            case (SDLK_A):
-                if (this.style.flexDirection == FLEX_DIRECTION.ROW) {
-                    this.setFlexDirection(FLEX_DIRECTION.COLUMN);
-                    return;
-                }
-                this.setFlexDirection(FLEX_DIRECTION.ROW);
-                break;
-            default:
-                break;
-        }
-    }
-}
-
-void main() {
-    Viewport()
-        .setTitle("BraceUI")
-        .setWindowSize(800, 600)
-        .setContent(new ContentView()
-            .setBackgroundColor(Color(255, 255, 255, 255))
-            .setMargin(20)
-            .setBorderRadius(30)
-            .setGap(10)
-            .setPadding(20)
-        )
         .openWindow();
 }
 ```
