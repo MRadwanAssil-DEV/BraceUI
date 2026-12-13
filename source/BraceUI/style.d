@@ -53,14 +53,12 @@ struct Frame {
     float height = 0;
     float minWidth = 0;
     float minHeight = 0;
-    float maxWidth = -1;   // -1 = sinirsiz / tanimsiz
-    float maxHeight = -1;  // -1 = sinirsiz / tanimsiz
+    float maxWidth = -1;
+    float maxHeight = -1;
 
-    // Kullanicinin acikca belirttigi boyut (layout ciktisi bunu ezmez)
     float specWidth = -1;
     float specHeight = -1;
 
-    // Mutlak konumlandirma icin kullanicinin verdigi ofset
     float offsetX = 0;
     float offsetY = 0;
 }

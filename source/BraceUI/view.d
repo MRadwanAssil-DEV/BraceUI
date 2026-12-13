@@ -110,7 +110,6 @@ class View : NodeElement {
             }
         }
 
-        // 1. Adim: Akis (flow) cocuklarinin icsel boyutlarini olc (saf / eski frame'e bagimsiz)
         float[] childW = new float[flowChildren.length];
         float[] childH = new float[flowChildren.length];
 
@@ -137,7 +136,6 @@ class View : NodeElement {
             maxCross = max(maxCross, crossOuter);
         }
 
-        // 2. Adim: Ebeveyn boyutunu olculen icerige ve spec/min/max degerlerine gore belirle
         float naturalW = isRow ? (totalMain + paddingX) : (maxCross + paddingX);
         float naturalH = isRow ? (maxCross + paddingY) : (totalMain + paddingY);
 
@@ -167,7 +165,6 @@ class View : NodeElement {
             }
             currentMainSum += totalGap;
 
-            // 3. Adim: flexGrow / flexShrink uygula
             float deltaMain = availMain - currentMainSum;
 
             if (deltaMain > 0.0f) {
@@ -216,7 +213,6 @@ class View : NodeElement {
                 }
             }
 
-            // Guncel ana eksen toplamini yeniden olc
             float finalMainSum = totalGap;
             foreach (i, child; flowChildren) {
                 finalMainSum += isRow
@@ -260,14 +256,12 @@ class View : NodeElement {
                     break;
             }
 
-            // 5. Adim: Her cocugun boyutunu ve capraz/ana eksen koordinatini yerlestir
             float posMain = isReverse ? (availMain - mainOffset) : mainOffset;
 
             foreach (idx, child; flowChildren) {
                 float w = childW[idx];
                 float h = childH[idx];
 
-                // Capraz eksen (alignItems)
                 float x = 0.0f;
                 float y = 0.0f;
 
