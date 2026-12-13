@@ -1,0 +1,22 @@
+{
+	"description": "A minimal D application.",
+	"license": "proprietary",
+	"authors": [
+		"mradwan_assil"
+	],
+	"copyright": "Copyright © 2026, mradwan_assil",
+	"name": "braceui",
+	"targetType": "executable",
+	"dependencies": {
+		"bindbc-sdl": "~>2.3"
+	},
+	"subConfigurations": {
+		"bindbc-sdl": "static"
+	},
+	"versions": [
+		"SDL_3_4"
+	],
+	"libs": [
+		"SDL3"
+	]
+}
