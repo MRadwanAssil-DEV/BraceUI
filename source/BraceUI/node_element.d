@@ -15,6 +15,12 @@ abstract class NodeElement {
         return this.mySelf();
     }
 
+    public View setChildren(View[] children) {
+        this.children = children;
+        this.markDirty();
+        return this.mySelf();
+    }
+
     public View addChild(View child) {
         this.children ~= child;
         this.markDirty();

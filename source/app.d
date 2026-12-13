@@ -2,6 +2,7 @@ import braceui;
 
 class ContentView : View {
     View innerContainer = new View();
+    View[] innerContainers = [];
 
     override void eachEvent(SDL_Event event) {
         switch (event.key.key) {
@@ -18,7 +19,6 @@ class ContentView : View {
     override View content() {
         return new View()
             .setBackgroundColor(Color(255, 255, 255, 255))
-            .setSize(width: 150, height: 150)
             .setMargin(20)
             .setPadding(20)
             .setChildren(

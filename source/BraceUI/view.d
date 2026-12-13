@@ -220,7 +220,6 @@ class View : NodeElement {
                     : (child.style.margin.top + childH[i] + child.style.margin.bottom);
             }
 
-            // 4. Adim: justifyContent ile ana eksen baslangic ve aralik hesabi
             float freeMain = max(0.0f, availMain - finalMainSum);
             float mainOffset = 0.0f;
             float extraGap = 0.0f;
@@ -343,14 +342,12 @@ class View : NodeElement {
                     }
                 }
 
-                // Cocugun boyutunu guncelle ve alt agacini kesin koordinatla hesapla
                 child.style.frame.width = w;
                 child.style.frame.height = h;
                 child.calculateLayoutAt(x, y);
             }
         }
 
-        // 6. Adim: ABSOLUTE cocuklar (ebeveyn ic alanina gore saf ofset)
         foreach (absChild; absChildren) {
             absChild.calculateLayoutAt(0.0f, 0.0f);
             float aw = absChild.resolveOwnWidth(absChild.style.frame.width);
