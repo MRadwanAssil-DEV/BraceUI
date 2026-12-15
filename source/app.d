@@ -1,4 +1,4 @@
-import braceui;
+import braceui_v1;
 import std.stdio;
 
 private class NavigationButton : View {
