@@ -1,175 +1,257 @@
-import braceui_v1;
-import std.stdio;
+import std.string;
+import bindbc.sdl;
 
-private class NavigationButton : View {
-    private View middleCircle;
+public struct Frame {
+    float width, height = -1;
+    float beginX, beginY = 0;
 
-    public void setActive(bool value) {
-        if (value) {
-            this.middleCircle.setBackgroundColor(Color(255, 0, 0, 255));
-            return;
-        }
-        this.middleCircle.setBackgroundColor(Color(255, 0, 0, 0));
+    @property float endX() const {
+        return this.beginX + this.width;
+    }
+
+    @property float endY() const {
+        return this.beginX + this.width;
+    }
+}
+
+public struct Color {
+    ubyte red, green, blue, alpha = 255;
+}
+
+public struct Style {
+    Color backgroundColor;
+    Frame frame;
+}
+
+public abstract class StyleBuilder(T) {
+    protected Style style;
+
+    //--backgroundColor--//
+    public @property Color backgroundColor() const {
+        return this.style.backgroundColor;
+    }
+
+    public @property T backgroundColor(Color value) {
+        this.backgroundColor = value;
+        return cast(T) this;
+    }
+    //--backgroundColor--//
+
+    //--frame--//
+    public @property Frame frame() const {
+        return this.style.frame;
+    }
+
+    public @property float height() const {
+        return this.style.frame.height;
+    }
+
+    public @property float width() const {
+        return this.style.frame.width;
+    }
+
+    public @property float beginX() const {
+        return this.style.frame.beginX;
+    }
+
+    public @property float beginY() const {
+        return this.style.frame.beginY;
+    }
+
+    public @property float endX() const {
+        return this.style.frame.endX;
+    }
+
+    public @property float endY() const {
+        return this.style.frame.endY;
+    }
+
+    public @property T frame(Frame frame) {
+        this.style.frame = frame;
+        return cast(T) this;
+    }
+
+    public @property T height(float value) {
+        this.style.frame.height = value;
+        return cast(T) this;
+    }
+
+    public @property T width(float value) {
+        this.style.frame.width = value;
+        return cast(T) this;
+    }
+
+    public @property T size(float width, float height) {
+        this.style.frame.width = width;
+        this.style.frame.height = height;
+        return cast(T) this;
+    }
+
+    public @property T beginX(float value) {
+        this.style.frame.beginX = value;
+        return cast(T) this;
+    }
+
+    public @property T beginY(float value) {
+        this.style.frame.beginY = value;
+        return cast(T) this;
+    }
+
+    public @property T begin(float beginX, float beginY) {
+        this.style.frame.beginX = beginX;
+        this.style.frame.beginY = beginY;
+        return cast(T) this;
+    }
+    //--frame--//
+}
+
+public struct WindowProperties {
+    string title;
+    int height = -1;
+    int width = -1;
+    protected bool isRunning;
+}
+
+public class SDLWindowManager {
+    protected SDL_Window* window;
+    protected SDL_Renderer* renderer;
+    protected SDL_Event event;
+    protected WindowProperties windowProperties;
+
+    public this(WindowProperties windowProperties) {
+        this.windowProperties = windowProperties;
+    }
+
+    protected void throwSDLError() {
+        auto errPtr = SDL_GetError();
+        string errMsg = errPtr !is null ?  errPtr.fromStringz().idup : "Unexpected error";
+        this.quitSDL();
+        throw new Exception("SDL: " ~ errMsg);
     }
 
     public this() {
-        this.setJustifyContent(JUSTIFY_CONTENT.CENTER);
-        this.setAlignItems(ALIGN_ITEMS.CENTER);
+        if (SDL_Init(SDL_INIT_VIDEO)) return;
+        this.throwSDLError();
     }
 
-    public override View content() {
-        this
-            .setSize(40, 40)
-            .setBorderRadius(20)
-            .setBorderColor(Color(255, 0, 0, 255))
-            .setBorderWidth(5)
-            .setAlignItems(ALIGN_ITEMS.CENTER)
-            .setJustifyContent(JUSTIFY_CONTENT.CENTER)
-            .setChildren(
-                new View()
-                    .setReference(this.middleCircle)
-                    .setBackgroundColor(Color(255, 0, 0, 255))
-                    .setBorderRadius(10)
-                    .setSize(20, 20)
-            );
+    public void createWindow() {
+ 	    this.window = SDL_CreateWindow(
+            cast(const(char*)) this.windowProperties.title,
+            this.windowProperties.width,
+            this.windowProperties.height,
+            SDL_WINDOW_RESIZABLE
+        );
+		if (window is null) this.throwSDLError();
+    }
+
+    public void createRenderer() {
+		this.renderer = SDL_CreateRenderer(this.window, null);
+        if (renderer is null) this.throwSDLError();
+	}
+
+    public void quitSDL() {
+        if (this.renderer !is null) SDL_DestroyRenderer(this.renderer);
+        if (this.window !is null) SDL_DestroyWindow(this.window);
+        SDL_Quit();
+    }
+    
+    public void startRenderer(void delegate(SDL_Renderer* renderer, SDL_Event event) callback) {
+        this.windowProperties.isRunning = true;
+
+        while (this.windowProperties.isRunning) {
+            callback(this.renderer, this.event);
+        }
+
+        this.quitSDL();
+    }
+}
+
+class Renderer {
+    public static void renderStyle(SDL_Renderer* renderer, ref const Style style) {
+        if (renderer is null) return;
+
+        SDL_FRect rect = {
+            style.frame.beginX, style.frame.beginY,
+            style.frame.width, style.frame.height
+        };
+        SDL_SetRenderDrawColor(renderer,
+            style.backgroundColor.red,
+            style.backgroundColor.green,
+            style.backgroundColor.blue,
+            style.backgroundColor.alpha
+        );
+        SDL_RenderFillRect(renderer, &rect);
+    }
+}
+
+public class Viewport {
+    protected SDLWindowManager sdlWindowManager;
+    protected WindowProperties windowProperties;
+    protected void delegate(SDL_Renderer* renderer, SDL_Event event) rendererCallback;
+
+    public this(
+        WindowProperties windowProperties,
+        void delegate(SDL_Renderer* renderer, SDL_Event event) rendererCallback,
+    ) {
+        this.sdlWindowManager = new SDLWindowManager(this.windowProperties);
+    }
+
+    public void initializeWindow() {
+        this.sdlWindowManager.createWindow();
+        this.sdlWindowManager.createRenderer();
+        this.sdlWindowManager.startRenderer(this.rendererCallback);
+    }
+}
+
+public class View : StyleBuilder!View {
+    protected View[] children;
+
+    public this(View[] children...) {
+        this.children = children;
+    }
+
+    public void calculateLayout() {
         
-        this.middleCircle.setBackgroundColor(Color(255, 0, 0, 0));
-        return null;
+    }
+
+    public void render() {
+
     }
 }
 
-private class BottomNavigationBar : View {
-    private void delegate(int pageIndex) onNavigate;
-    private View navButton1View;
-    private View navButton2View;
-    private View navButton3View;
+public class BraceApplication : View {
+    protected Viewport viewport;
+    protected WindowProperties windowProperties;
 
-    public this(void delegate(int pageIndex) onNavigate) {
-        this.onNavigate = onNavigate;
+    public @property BraceApplication title(string title) {
+        this.windowProperties.title = title;
+        return this;
     }
 
-    private void setButtonActive(View btnView, bool active) {
-        if (auto btn = cast(NavigationButton) btnView) {
-            btn.setActive(active);
-        }
+    public @property string title() const {
+        return cast(string) this.windowProperties.title;
     }
 
-    public override void eachEvent(SDL_Event event) {
-        switch (event.key.key) {
-            case SDLK_1:
-                this.onNavigate(0);
-                setButtonActive(this.navButton1View, true);
-                setButtonActive(this.navButton2View, false);
-                setButtonActive(this.navButton3View, false);
-                break;
-            case SDLK_2:
-                this.onNavigate(1);
-                setButtonActive(this.navButton1View, false);
-                setButtonActive(this.navButton2View, true);
-                setButtonActive(this.navButton3View, false);
-                break;
-            case SDLK_3:
-                this.onNavigate(2);
-                setButtonActive(this.navButton1View, false);
-                setButtonActive(this.navButton2View, false);
-                setButtonActive(this.navButton3View, true);
-                break;
-            default:
-                break;
-        }
+    public BraceApplication runApplication() {
+        this.viewport = new Viewport(
+            windowProperties: this.windowProperties,
+            rendererCallback: (SDL_Renderer* renderer, SDL_Event event) {
+                this.render();
+            }
+        );
+        return this;
     }
 
-    public override View content() {
-        return new View()
-            .setSize(300, 70)
-            .setBackgroundColor(Color(200, 200, 200, 255))
-            .setMarginTop(10)
-            .setBorderRadius(20)
-            .setFlexDirection(FLEX_DIRECTION.ROW)
-            .setJustifyContent(JUSTIFY_CONTENT.SPACE_EVENLY)
-            .setAlignItems(ALIGN_ITEMS.CENTER)
-            .setChildren(
-                new NavigationButton().setReference(this.navButton1View),
-                new NavigationButton().setReference(this.navButton2View),
-                new NavigationButton().setReference(this.navButton3View),
-            );
-    }
-}
-
-public class SettingsPage : View {
-    public override View content() {
-        return new View()
-            .setSize(300, 300)
-            .setBackgroundColor(Color(255, 0, 0, 255))
-            .setBorderRadius(20);
-    }
-}
-
-public class HomePage : View {
-    public override View content() {
-        return new View()
-            .setSize(300, 300)
-            .setBackgroundColor(Color(0, 255, 0, 255))
-            .setBorderRadius(20);
-    }
-}
-
-public class AboutPage : View {
-    public override View content() {
-        return new View()
-            .setSize(300, 300)
-            .setBackgroundColor(Color(0, 0, 255, 255))
-            .setBorderRadius(20);
-    }
-}
-
-public class ContentView : View {
-    private View homePage;
-    private View settingsPage;
-    private View aboutPage;
-
-    private void onNavigate(int pageIndex) {
-        if (pageIndex == 0) {
-            this.homePage.mount();
-            this.settingsPage.unMount();
-            this.aboutPage.unMount();
-        } else if (pageIndex == 1) {
-            this.homePage.unMount();
-            this.settingsPage.mount();
-            this.aboutPage.unMount();
-        } else if (pageIndex == 2) {
-            this.homePage.unMount();
-            this.settingsPage.unMount();
-            this.aboutPage.mount();
-        }
+    public this(View[] children...) {
+        super(children);
+        this.windowProperties = WindowProperties(title: this.title);
     }
 
-    public override View content() {
-        this
-            .setFlexDirection(FLEX_DIRECTION.COLUMN)
-            .setChildren(
-                new HomePage().setReference(this.homePage),
-                new SettingsPage().setReference(this.settingsPage),
-                new AboutPage().setReference(this.aboutPage),
-                new View(),
-                new View(),
-                new BottomNavigationBar((int pageIndex) { this.onNavigate(pageIndex); })
-            );
-        this.settingsPage.unMount();
-        this.aboutPage.unMount();
-        return null;
+    public View content() {
+        return new View();
     }
 }
 
 void main() {
-    Viewport()
-        .setTitle("BraceUI")
-        .setWindowSize(800, 600)
-        .setContent(new ContentView()
-            .setBackgroundColor(Color(255, 255, 255, 255))
-            .setMargin(10)
-            .setBorderRadius(30)
-            .setPadding(10)
-        )
-        .openWindow();
+
 }
