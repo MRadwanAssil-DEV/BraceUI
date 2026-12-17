@@ -1,17 +1,10 @@
-module view;
-
 import std.algorithm.comparison : min;
 import std.math : isNaN;
 import renderer;
 import style_builder;
 import bindbc.sdl;
 
-public interface IView {
-    void calculateLayout();
-    void render(SDL_Renderer* renderer);
-}
-
-public class View(T) : StyleBuilder!T, IView {
+public class ViewBase(T) : StyleBuilder!T {
     protected View[] children;
 
     public this(View[] children...) {
@@ -21,37 +14,16 @@ public class View(T) : StyleBuilder!T, IView {
         }
     }
 
-    public this(View child) {
-        if (child !is null) {
-            this.children ~= child;
-        }
-        if (auto ownContent = this.content()) {
-            this.children ~= ownContent;
-        }
+    public View content() {
+        return null;
     }
 
-    public T opCall(View[] children...) {
-        this.children ~= children;
+    public T setReference(ref ViewBase viewBase) {
+        viewBase = cast(T) this;
         return cast(T) this;
     }
 
-    public T opCall(View child) {
-        if (child !is null) {
-            this.children ~= child;
-        }
-        return cast(T) this;
-    }
-
-    public T opCall() {
-        return cast(T) this;
-    }
-
-    public T setReference(ref T view) {
-        view = cast(T) this;
-        return cast(T) this;
-    }
-
-    override public void calculateLayout() {
+    public void calculateLayout() {
         float contentWidth = 0;
         float contentHeight = 0;
 
@@ -79,18 +51,16 @@ public class View(T) : StyleBuilder!T, IView {
         }
     }
 
-    override public void render(SDL_Renderer* renderer) {
+    public void render(SDL_Renderer* renderer) {
         Renderer.renderStyle(renderer, this.style);
-        foreach (child; this.children) {
+        foreach(child; this.children) {
             if (child !is null) {
                 child.render(renderer);
             }
         }
     }
-
-    public IView content() {
-        return null;
-    }
 }
 
-public class Container : View!Container { }
+public class View : ViewBase!View {
+
+}
