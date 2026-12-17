@@ -4,7 +4,7 @@ import bindbc.sdl;
 import window_properties;
 import style;
 
-public class BraceApplication : ViewBase!BraceApplication {
+public class BraceApplication : View!BraceApplication {
     protected Viewport viewport;
     protected WindowProperties windowProperties;
 
@@ -39,7 +39,7 @@ public class BraceApplication : ViewBase!BraceApplication {
         this.render(renderer);
     }
 
-    public this(View[] children...) {
+    public this(View!BraceApplication[] children...) {
         super(children);
         this.windowProperties = WindowProperties(
             title: this.title,
@@ -48,8 +48,8 @@ public class BraceApplication : ViewBase!BraceApplication {
         );
     }
 
-    override public View content() {
-        return new View(
+    override public BaseView content() {
+        return new Container(
             
         )
         .size(100, 100);

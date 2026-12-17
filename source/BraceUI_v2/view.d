@@ -4,22 +4,22 @@ import renderer;
 import style_builder;
 import bindbc.sdl;
 
-public class ViewBase(T) : StyleBuilder!T {
-    protected View[] children;
+public class View(T) : StyleBuilder!T {
+    protected T[] children;
 
-    public this(View[] children...) {
+    public this(T[] children...) {
         this.children = children.dup;
         if (auto child = this.content()) {
             this.children ~= child;
         }
     }
 
-    public View content() {
+    public T content() {
         return null;
     }
 
-    public T setReference(ref ViewBase viewBase) {
-        viewBase = cast(T) this;
+    public T setReference(ref View view) {
+        view = cast(T) this;
         return cast(T) this;
     }
 
@@ -61,6 +61,6 @@ public class ViewBase(T) : StyleBuilder!T {
     }
 }
 
-public class View : ViewBase!View {
+class Container : View!Container {
 
 }
