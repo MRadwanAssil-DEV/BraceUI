@@ -1,5 +1,3 @@
-import std.math : isNaN;
-
 enum FLEX_DIRECTION { ROW, COLUMN }
 
 public struct Frame {
@@ -7,15 +5,20 @@ public struct Frame {
     float height = float.nan;
     float minimumHeight = -1;
     float minimumWidth = -1;
+}
+
+public struct LayoutFrame {
     float beginX = 0;
     float beginY = 0;
+    float width = 0;
+    float height = 0;
 
     @property float endX() const {
-        return this.beginX + (this.width.isNaN ? 0 : this.width);
+        return this.beginX + this.width;
     }
 
     @property float endY() const {
-        return this.beginY + (this.height.isNaN ? 0 : this.height);
+        return this.beginY + this.height;
     }
 }
 

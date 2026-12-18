@@ -3,9 +3,8 @@ import style;
 
 public abstract class StyleBuilder {
     protected Style style;
+    protected LayoutFrame layoutFrame;
     protected bool hasExplicitBackgroundColor = false;
-    protected bool hasExplicitWidth = false;
-    protected bool hasExplicitHeight = false;
 
     //--backgroundColor--//
     public @property Color backgroundColor() const {
@@ -24,12 +23,24 @@ public abstract class StyleBuilder {
         return this.style.frame;
     }
 
+    public @property LayoutFrame computedFrame() const {
+        return this.layoutFrame;
+    }
+
+    public @property float computedWidth() const {
+        return this.layoutFrame.width;
+    }
+
+    public @property float computedHeight() const {
+        return this.layoutFrame.height;
+    }
+
     public @property float height() const {
-        return this.style.frame.height;
+        return this.style.frame.height.isNaN ? this.layoutFrame.height : this.style.frame.height;
     }
 
     public @property float width() const {
-        return this.style.frame.width;
+        return this.style.frame.width.isNaN ? this.layoutFrame.width : this.style.frame.width;
     }
 
     public @property float minimumWidth() const {
@@ -41,37 +52,33 @@ public abstract class StyleBuilder {
     }
 
     public @property float beginX() const {
-        return this.style.frame.beginX;
+        return this.layoutFrame.beginX;
     }
 
     public @property float beginY() const {
-        return this.style.frame.beginY;
+        return this.layoutFrame.beginY;
     }
 
     public @property float endX() const {
-        return this.style.frame.endX;
+        return this.layoutFrame.endX;
     }
 
     public @property float endY() const {
-        return this.style.frame.endY;
+        return this.layoutFrame.endY;
     }
 
     public @property This frame(this This)(Frame frame) {
         this.style.frame = frame;
-        this.hasExplicitWidth = !frame.width.isNaN;
-        this.hasExplicitHeight = !frame.height.isNaN;
         return cast(This) this;
     }
 
     public @property This height(this This)(float value) {
         this.style.frame.height = value;
-        this.hasExplicitHeight = !value.isNaN;
         return cast(This) this;
     }
 
     public @property This width(this This)(float value) {
         this.style.frame.width = value;
-        this.hasExplicitWidth = !value.isNaN;
         return cast(This) this;
     }
 
@@ -94,24 +101,22 @@ public abstract class StyleBuilder {
     public This size(this This)(float width, float height) {
         this.style.frame.width = width;
         this.style.frame.height = height;
-        this.hasExplicitWidth = !width.isNaN;
-        this.hasExplicitHeight = !height.isNaN;
         return cast(This) this;
     }
 
     public @property This beginX(this This)(float value) {
-        this.style.frame.beginX = value;
+        this.layoutFrame.beginX = value;
         return cast(This) this;
     }
 
     public @property This beginY(this This)(float value) {
-        this.style.frame.beginY = value;
+        this.layoutFrame.beginY = value;
         return cast(This) this;
     }
 
     public This begin(this This)(float beginX, float beginY) {
-        this.style.frame.beginX = beginX;
-        this.style.frame.beginY = beginY;
+        this.layoutFrame.beginX = beginX;
+        this.layoutFrame.beginY = beginY;
         return cast(This) this;
     }
     //--frame--//

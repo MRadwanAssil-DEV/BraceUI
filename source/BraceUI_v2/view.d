@@ -40,10 +40,8 @@ public class View : StyleBuilder {
             if (child is null) continue;
             child.measureLayout();
 
-            immutable float childW = child.width.isNaN ? 0 : child.width;
-            immutable float childH = child.height.isNaN ? 0 : child.height;
-            immutable float outerW = childW + child.marginLeft + child.marginRight;
-            immutable float outerH = childH + child.marginTop + child.marginBottom;
+            immutable float outerW = child.layoutFrame.width + child.marginLeft + child.marginRight;
+            immutable float outerH = child.layoutFrame.height + child.marginTop + child.marginBottom;
 
             if (isRow) {
                 contentWidth += outerW;
@@ -57,27 +55,27 @@ public class View : StyleBuilder {
         immutable float paddingX = this.paddingLeft + this.paddingRight;
         immutable float paddingY = this.paddingTop + this.paddingBottom;
 
-        if (!this.hasExplicitWidth) {
-            float computedWidth = contentWidth + paddingX;
-            if (this.minimumWidth >= 0) {
-                computedWidth = max(computedWidth, this.minimumWidth);
-            }
-            this.style.frame.width = computedWidth;
+        float computedWidth = this.style.frame.width.isNaN
+            ? contentWidth + paddingX
+            : this.style.frame.width;
+        if (this.minimumWidth >= 0) {
+            computedWidth = max(computedWidth, this.minimumWidth);
         }
+        this.layoutFrame.width = computedWidth;
 
-        if (!this.hasExplicitHeight) {
-            float computedHeight = contentHeight + paddingY;
-            if (this.minimumHeight >= 0) {
-                computedHeight = max(computedHeight, this.minimumHeight);
-            }
-            this.style.frame.height = computedHeight;
+        float computedHeight = this.style.frame.height.isNaN
+            ? contentHeight + paddingY
+            : this.style.frame.height;
+        if (this.minimumHeight >= 0) {
+            computedHeight = max(computedHeight, this.minimumHeight);
         }
+        this.layoutFrame.height = computedHeight;
     }
 
     protected void layoutChildren() {
         immutable bool isRow = (this.flexDirection == FLEX_DIRECTION.ROW);
-        immutable float originX = this.beginX + this.paddingLeft;
-        immutable float originY = this.beginY + this.paddingTop;
+        immutable float originX = this.layoutFrame.beginX + this.paddingLeft;
+        immutable float originY = this.layoutFrame.beginY + this.paddingTop;
 
         float cursorX = 0;
         float cursorY = 0;
@@ -85,15 +83,12 @@ public class View : StyleBuilder {
         foreach (child; this.children) {
             if (child is null) continue;
 
-            immutable float childW = child.width.isNaN ? 0 : child.width;
-            immutable float childH = child.height.isNaN ? 0 : child.height;
-
             if (isRow) {
                 child.begin(originX + cursorX + child.marginLeft, originY + child.marginTop);
-                cursorX += child.marginLeft + childW + child.marginRight;
+                cursorX += child.marginLeft + child.layoutFrame.width + child.marginRight;
             } else {
                 child.begin(originX + child.marginLeft, originY + cursorY + child.marginTop);
-                cursorY += child.marginTop + childH + child.marginBottom;
+                cursorY += child.marginTop + child.layoutFrame.height + child.marginBottom;
             }
 
             child.layoutChildren();
@@ -179,7 +174,7 @@ public class View : StyleBuilder {
     }
 
     public void render(SDL_Renderer* renderer) {
-        Renderer.renderStyle(renderer, this.style);
+        Renderer.renderStyle(renderer, this.style, this.layoutFrame);
         foreach (child; this.children) {        
             if (child !is null) {
                 child.render(renderer);         
