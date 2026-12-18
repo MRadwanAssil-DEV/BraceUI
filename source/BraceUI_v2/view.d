@@ -1,6 +1,7 @@
-import std.algorithm.comparison : min;
+import std.algorithm.comparison : max;
 import std.math : isNaN;
 import renderer;
+import style;
 import style_builder;
 import bindbc.sdl;
 
@@ -25,32 +26,79 @@ public class View : StyleBuilder {
         return cast(This) this;
     }
 
-    public void calculateLayout() {
+    protected void measureLayout() {
+        immutable bool isRow = (this.flexDirection == FLEX_DIRECTION.ROW);
+
         float contentWidth = 0;
         float contentHeight = 0;
 
         foreach (child; this.children) {
             if (child is null) continue;
-            child.calculateLayout();
-            if (!child.width.isNaN) contentWidth += child.width;
-            if (!child.height.isNaN) contentHeight += child.height;
+            child.measureLayout();
+
+            immutable float childW = child.width.isNaN ? 0 : child.width;
+            immutable float childH = child.height.isNaN ? 0 : child.height;
+            immutable float outerW = childW + child.marginLeft + child.marginRight;
+            immutable float outerH = childH + child.marginTop + child.marginBottom;
+
+            if (isRow) {
+                contentWidth += outerW;
+                contentHeight = max(contentHeight, outerH);
+            } else {
+                contentWidth = max(contentWidth, outerW);
+                contentHeight += outerH;
+            }
         }
 
+        immutable float paddingX = this.paddingLeft + this.paddingRight;
+        immutable float paddingY = this.paddingTop + this.paddingBottom;
+
         if (this.width.isNaN) {
-            float computedWidth = contentWidth;
+            float computedWidth = contentWidth + paddingX;
             if (this.minimumWidth >= 0) {
-                computedWidth = min(computedWidth, this.minimumWidth);
+                computedWidth = max(computedWidth, this.minimumWidth);
             }
             this.width(computedWidth);
         }
 
         if (this.height.isNaN) {
-            float computedHeight = contentHeight;
+            float computedHeight = contentHeight + paddingY;
             if (this.minimumHeight >= 0) {
-                computedHeight = min(computedHeight, this.minimumHeight);
+                computedHeight = max(computedHeight, this.minimumHeight);
             }
             this.height(computedHeight);
         }
+    }
+
+    protected void layoutChildren() {
+        immutable bool isRow = (this.flexDirection == FLEX_DIRECTION.ROW);
+        immutable float originX = this.beginX + this.paddingLeft;
+        immutable float originY = this.beginY + this.paddingTop;
+
+        float cursorX = 0;
+        float cursorY = 0;
+
+        foreach (child; this.children) {
+            if (child is null) continue;
+
+            immutable float childW = child.width.isNaN ? 0 : child.width;
+            immutable float childH = child.height.isNaN ? 0 : child.height;
+
+            if (isRow) {
+                child.begin(originX + cursorX + child.marginLeft, originY + child.marginTop);
+                cursorX += child.marginLeft + childW + child.marginRight;
+            } else {
+                child.begin(originX + child.marginLeft, originY + cursorY + child.marginTop);
+                cursorY += child.marginTop + childH + child.marginBottom;
+            }
+
+            child.layoutChildren();
+        }
+    }
+
+    public void calculateLayout() {
+        this.measureLayout();
+        this.layoutChildren();
     }
 
     public void eachFrame(this This)(SDL_Renderer* renderer) {

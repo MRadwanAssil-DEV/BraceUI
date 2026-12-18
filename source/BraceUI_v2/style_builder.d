@@ -104,4 +104,220 @@ public abstract class StyleBuilder {
         return cast(This) this;
     }
     //--frame--//
+
+    //--transform--//
+    public @property float transformX() {
+        return this.style.transform.transformX;
+    }
+
+    public @property float transformY() {
+        return this.style.transform.transformY;
+    }
+
+    public @property Transform transform() {
+        return this.style.transform;
+    }
+
+    public @property This transformX(this This)(float value) {
+        this.style.transform.transformX = value;
+        return cast(This) this;
+    }
+
+    public @property This transformY(this This)(float value) {
+        this.style.transform.transformX = value;
+        return cast(This) this;
+    }
+
+    public @property This transform(this This)(Transform transform) {
+        this.style.transform.transform = transform;
+        return cast(This) this;
+    }
+    
+    public @property This transform(this This)(float transformX, float transformY) {
+        this.style.transform.transformX = transformX;
+        this.style.transform.transformY = transformY;
+        return cast(This) this;
+    }
+    //--transform--//
+
+    //--flexDirection--//
+    public @property FLEX_DIRECTION flexDirection() const {
+        return this.style.flexDirection;
+    }
+
+    public @property This flexDirection(this This)(FLEX_DIRECTION value) {
+        this.style.flexDirection = value;
+        return cast(This) this;
+    }
+    //--flexDirection--//
+
+    //--padding--//
+    public @property Spacing padding() const {
+        return this.style.padding;
+    }
+
+    public @property float paddingTop() const {
+        return this.style.padding.top;
+    }
+
+    public @property float paddingBottom() const {
+        return this.style.padding.bottom;
+    }
+
+    public @property float paddingRight() const {
+        return this.style.padding.right;
+    }
+
+    public @property float paddingLeft() const {
+        return this.style.padding.left;
+    }
+
+    public @property This padding(this This)(Spacing value) {
+        this.style.padding = value;
+        return cast(This) this;
+    }
+
+    public @property This padding(this This)(float all) {
+        this.style.padding = Spacing(all, all, all, all);
+        return cast(This) this;
+    }
+
+    public @property This padding(this This)(float vertical, float horizontal) {
+        this.style.padding.top = vertical;
+        this.style.padding.bottom = vertical;
+        this.style.padding.right = horizontal;
+        this.style.padding.left = horizontal;
+        return cast(This) this;
+    }
+
+    public This padding(this This)(float top, float right, float bottom, float left) {
+        this.style.padding.top = top;
+        this.style.padding.right = right;
+        this.style.padding.bottom = bottom;
+        this.style.padding.left = left;
+        return cast(This) this;
+    }
+
+    public @property This paddingAll(this This)(float value) {
+        this.style.padding = Spacing(value, value, value, value);
+        return cast(This) this;
+    }
+
+    public @property This paddingHorizontal(this This)(float value) {
+        this.style.padding.left = value;
+        this.style.padding.right = value;
+        return cast(This) this;
+    }
+
+    public @property This paddingVertical(this This)(float value) {
+        this.style.padding.top = value;
+        this.style.padding.bottom = value;
+        return cast(This) this;
+    }
+
+    public @property This paddingTop(this This)(float value) {
+        this.style.padding.top = value;
+        return cast(This) this;
+    }
+
+    public @property This paddingBottom(this This)(float value) {
+        this.style.padding.bottom = value;
+        return cast(This) this;
+    }
+
+    public @property This paddingRight(this This)(float value) {
+        this.style.padding.right = value;
+        return cast(This) this;
+    }
+
+    public @property This paddingLeft(this This)(float value) {
+        this.style.padding.left = value;
+        return cast(This) this;
+    }
+    //--padding--//
+
+    //--margin--//
+    public @property Spacing margin() const {
+        return this.style.margin;
+    }
+
+    public @property float marginTop() const {
+        return this.style.margin.top;
+    }
+
+    public @property float marginBottom() const {
+        return this.style.margin.bottom;
+    }
+
+    public @property float marginRight() const {
+        return this.style.margin.right;
+    }
+
+    public @property float marginLeft() const {
+        return this.style.margin.left;
+    }
+
+    public @property This margin(this This)(Spacing value) {
+        this.style.margin = value;
+        return cast(This) this;
+    }
+
+    public @property This margin(this This)(float all) {
+        this.style.margin = Spacing(all, all, all, all);
+        return cast(This) this;
+    }
+
+    public @property This margin(this This)(float vertical, float horizontal) {
+        this.style.margin.top = vertical;
+        this.style.margin.bottom = vertical;
+        this.style.margin.right = horizontal;
+        this.style.margin.left = horizontal;
+        return cast(This) this;
+    }
+
+    public This margin(this This)(float top, float right, float bottom, float left) {
+        this.style.margin.top = top;
+        this.style.margin.right = right;
+        this.style.margin.bottom = bottom;
+        this.style.margin.left = left;
+        return cast(This) this;
+    }
+
+    public @property This marginAll(this This)(float value) {
+        this.style.margin = Spacing(value, value, value, value);
+        return cast(This) this;
+    }
+
+    public @property This marginHorizontal(this This)(float value) {
+        this.style.margin.left = value;
+        this.style.margin.right = value;
+        return cast(This) this;
+    }
+
+    public @property This marginVertical(this This)(float value) {
+        this.style.margin.top = value;
+        this.style.margin.bottom = value;
+        return cast(This) this;
+    }
+
+    public @property This marginTop(this This)(float value) {
+        this.style.margin.top = value;
+        return cast(This) this;
+    }
+
+    public @property This marginBottom(this This)(float value) {
+        this.style.margin.bottom = value;
+        return cast(This) this;
+    }
+
+    public @property This marginRight(this This)(float value) {
+        this.style.margin.right = value;
+        return cast(This) this;
+    }
+
+    public @property This marginLeft(this This)(float value) {
+        this.style.margin.left = value;
+        return cast(This) this;
+    }
+    //--margin--//
 }

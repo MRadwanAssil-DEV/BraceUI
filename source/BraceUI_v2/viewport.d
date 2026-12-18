@@ -24,6 +24,6 @@ public class Viewport {
     }
 
     public void closeWindow() {
-        this.sdlWindowManager.quitSDL();
+        this.sdlWindowManager.stopRenderer();
     }
 }

@@ -1,5 +1,7 @@
 import std.math : isNaN;
 
+enum FLEX_DIRECTION { ROW, COLUMN }
+
 public struct Frame {
     float width = float.nan;
     float height = float.nan;
@@ -17,11 +19,27 @@ public struct Frame {
     }
 }
 
+public struct Transform {
+    float transformX = 0;
+    float transformY = 0;
+}
+
 public struct Color {
     ubyte red, green, blue, alpha = 255;
+}
+
+public struct Spacing {
+    float top = 0;
+    float bottom = 0;
+    float right = 0;
+    float left = 0;
 }
 
 public struct Style {
     Color backgroundColor;
     Frame frame;
+    Transform transform;
+    FLEX_DIRECTION flexDirection = FLEX_DIRECTION.ROW;
+    Spacing padding;
+    Spacing margin;
 }

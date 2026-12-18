@@ -6,7 +6,8 @@ public class Renderer {
         if (renderer is null) return;
 
         SDL_FRect rect = {
-            style.frame.beginX, style.frame.beginY,
+            style.frame.beginX + style.transform.transformX,
+            style.frame.beginY + style.transform.transformY,
             style.frame.width, style.frame.height
         };
         SDL_SetRenderDrawColor(renderer,

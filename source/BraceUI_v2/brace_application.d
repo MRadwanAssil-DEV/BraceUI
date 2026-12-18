@@ -18,12 +18,17 @@ public class BraceApplication : View {
     }
 
     public BraceApplication runApplication() {
+        this.calculateLayout();
+        this.windowProperties.width = cast(int) this.width;
+        this.windowProperties.height = cast(int) this.height;
+
         this.viewport = new Viewport(
             windowProperties: this.windowProperties,
             rendererCallback: (SDL_Renderer* renderer, SDL_Event event) {
                 this.rendererCallback(renderer, event);
             }
-        ).initializeWindow();
+        );
+        this.viewport.initializeWindow();
         return this;
     }
 
@@ -31,6 +36,8 @@ public class BraceApplication : View {
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_EVENT_QUIT) {
                 this.viewport.closeWindow();
+                this.runEachEventForEachChild(event);
+                return;
             }
             
             this.runEachEventForEachChild(event);
@@ -41,11 +48,5 @@ public class BraceApplication : View {
 
     public this(View[] children...) {
         super(children);
-        this.calculateLayout();
-        this.windowProperties = WindowProperties(
-            title: this.title,
-            width: cast(int) this.width,
-            height: cast(int) this.height
-        );
     }
 }
