@@ -4,7 +4,7 @@ import bindbc.sdl;
 import window_properties;
 import style;
 
-public class BraceApplication : View!BraceApplication {
+public class BraceApplication : View {
     protected Viewport viewport;
     protected WindowProperties windowProperties;
 
@@ -28,31 +28,18 @@ public class BraceApplication : View!BraceApplication {
     }
 
     protected void rendererCallback(SDL_Renderer* renderer, SDL_Event event) {
-        this.calculateLayout();
-
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_EVENT_QUIT) {
                 this.viewport.closeWindow();
             }
         }
 
-        SDL_FRect rect = {
-            0, 0,
-            100, 100
-        };
-        SDL_SetRenderDrawColor(renderer,
-            100,
-            200,
-            200,
-            255
-        );
-        SDL_RenderFillRect(renderer, &rect);
-
         this.render(renderer);
     }
 
-    public this(View!BraceApplication[] children...) {
+    public this(View[] children...) {
         super(children);
+        this.calculateLayout();
         this.windowProperties = WindowProperties(
             title: this.title,
             width: cast(int) this.width,

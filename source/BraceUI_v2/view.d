@@ -4,23 +4,23 @@ import renderer;
 import style_builder;
 import bindbc.sdl;
 
-public class View(T) : StyleBuilder!T {
+public class View : StyleBuilder {
     protected View[] children;
 
-    public this(View!T[] children...) {
+    public this(View[] children...) {
         this.children = children.dup;
         if (auto child = this.content()) {
             this.children ~= child;
         }
     }
 
-    public View!T content() {
+    public View content() {
         return null;
     }
 
-    public T setReference(ref View view) {
-        view = cast(T) this;
-        return cast(T) this;
+    public This setReference(this This, V)(ref V view) if (is(This : V)) {
+        view = cast(This) this;
+        return cast(This) this;
     }
 
     public void calculateLayout() {
@@ -53,9 +53,9 @@ public class View(T) : StyleBuilder!T {
 
     public void render(SDL_Renderer* renderer) {
         Renderer.renderStyle(renderer, this.style);
-        foreach(child; this.children) {
+        foreach (child; this.children) {        
             if (child !is null) {
-                child.render(renderer);
+                child.render(renderer);         
             }
         }
     }

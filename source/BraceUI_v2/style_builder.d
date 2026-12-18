@@ -1,6 +1,6 @@
 import style;
 
-public abstract class StyleBuilder(T) {
+public abstract class StyleBuilder {
     protected Style style;
 
     //--backgroundColor--//
@@ -8,9 +8,9 @@ public abstract class StyleBuilder(T) {
         return this.style.backgroundColor;
     }
 
-    public @property T backgroundColor(Color value) {
+    public @property This backgroundColor(this This)(Color value) {
         this.style.backgroundColor = value;
-        return cast(T) this;
+        return cast(This) this;
     }
     //--backgroundColor--//
 
@@ -51,57 +51,57 @@ public abstract class StyleBuilder(T) {
         return this.style.frame.endY;
     }
 
-    public @property T frame(Frame frame) {
+    public @property This frame(this This)(Frame frame) {
         this.style.frame = frame;
-        return cast(T) this;
+        return cast(This) this;
     }
 
-    public @property T height(float value) {
+    public @property This height(this This)(float value) {
         this.style.frame.height = value;
-        return cast(T) this;
+        return cast(This) this;
     }
 
-    public @property T width(float value) {
+    public @property This width(this This)(float value) {
         this.style.frame.width = value;
-        return cast(T) this;
+        return cast(This) this;
     }
 
-    public @property T minimumWidth(float value) {
+    public @property This minimumWidth(this This)(float value) {
         this.style.frame.minimumWidth = value;
-        return cast(T) this;
+        return cast(This) this;
     }
 
-    public @property T minimumHeight(float value) {
+    public @property This minimumHeight(this This)(float value) {
         this.style.frame.minimumHeight = value;
-        return cast(T) this;
+        return cast(This) this;
     }
 
-    public @property T minimumSize(float minimumWidth, float minimumHeight) {
+    public @property This minimumSize(this This)(float minimumWidth, float minimumHeight) {
         this.style.frame.minimumWidth = minimumWidth;
         this.style.frame.minimumHeight = minimumHeight;
-        return cast(T) this;
+        return cast(This) this;
     }
 
-    public @property T size(float width, float height) {
+    public @property This size(this This)(float width, float height) {
         this.style.frame.width = width;
         this.style.frame.height = height;
-        return cast(T) this;
+        return cast(This) this;
     }
 
-    public @property T beginX(float value) {
+    public @property This beginX(this This)(float value) {
         this.style.frame.beginX = value;
-        return cast(T) this;
+        return cast(This) this;
     }
 
-    public @property T beginY(float value) {
+    public @property This beginY(this This)(float value) {
         this.style.frame.beginY = value;
-        return cast(T) this;
+        return cast(This) this;
     }
 
-    public @property T begin(float beginX, float beginY) {
+    public @property This begin(this This)(float beginX, float beginY) {
         this.style.frame.beginX = beginX;
         this.style.frame.beginY = beginY;
-        return cast(T) this;
+        return cast(This) this;
     }
     //--frame--//
 }
