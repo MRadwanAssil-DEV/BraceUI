@@ -6,3 +6,4 @@ public import style;
 public import view;
 public import viewport;
 public import window_properties;
+public import bindbc.sdl;

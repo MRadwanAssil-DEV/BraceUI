@@ -61,17 +61,18 @@ public class View : StyleBuilder {
         return;
     }
 
-    public This eachFrame(this This)(void delegate (SDL_Renderer* renderer) callback) {
+    public This eachFrame(this This)(void delegate (SDL_Renderer* renderer, ref This view) callback) {
         this.eachFrameCallback = callback;
         return cast(This) this;
     }
 
-    public This eachEvent(this This)(void delegate (SDL_Event event) event) {
+    public This eachEvent(this This)(void delegate (SDL_Event event, ref This view) event) {
         this.eachEventCallback = event;
         return cast(This) this;
     }
 
     public void runEachEventForEachChild(SDL_Event event) {
+        if (this.eachEventCallback !is null)
         this.eachEventCallback(event);
         this.eachEvent(event);
         foreach (child; this.children) {
@@ -81,6 +82,7 @@ public class View : StyleBuilder {
 
     public void runEachFrameForEachChild(SDL_Renderer* renderer) {
         this.render(renderer);
+        if (this.eachFrameCallback !is null)
         this.eachFrameCallback(renderer);
         this.eachFrame(renderer);
         foreach (child; this.children) {
