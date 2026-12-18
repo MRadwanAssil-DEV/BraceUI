@@ -74,8 +74,8 @@ public class View : StyleBuilder {
 
     protected void layoutChildren() {
         immutable bool isRow = (this.flexDirection == FLEX_DIRECTION.ROW);
-        immutable float originX = this.layoutFrame.beginX + this.paddingLeft;
-        immutable float originY = this.layoutFrame.beginY + this.paddingTop;
+        immutable float originX = this.layoutFrame.beginX + this.paddingLeft + this.transformX;
+        immutable float originY = this.layoutFrame.beginY + this.paddingTop + this.transformY;
 
         float cursorX = 0;
         float cursorY = 0;
@@ -100,15 +100,15 @@ public class View : StyleBuilder {
         this.layoutChildren();
     }
 
-    public void eachFrame(this This)(SDL_Renderer* renderer) {
+    public void eachFrame(SDL_Renderer* renderer) {
         return;
     }
 
-    public void eachEvent(this This)(SDL_Event event) {
+    public void eachEvent(SDL_Event event) {
         return;
     }
 
-    public void eachMotionEvent(this This)(SDL_Event event) {
+    public void eachMotionEvent(SDL_Event event) {
         return;
     }
 
@@ -149,7 +149,7 @@ public class View : StyleBuilder {
     }
 
     public void runEachFrameForEachChild(SDL_Renderer* renderer) {
-        this.render(renderer);
+        Renderer.renderStyle(renderer, this.style, this.layoutFrame);
         if (this.eachFrameCallback !is null) {
             this.eachFrameCallback(renderer);
         }

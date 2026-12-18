@@ -34,6 +34,7 @@ public class BraceApplication : View {
 
     protected void rendererCallback(SDL_Renderer* renderer, SDL_Event event) {
         while (SDL_PollEvent(&event)) {
+            SDL_ConvertEventToRenderCoordinates(renderer, &event);
             if (event.type == SDL_EVENT_QUIT) {
                 this.viewport.closeWindow();
                 this.runEachEventForEachChild(event);

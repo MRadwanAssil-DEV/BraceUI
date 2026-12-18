@@ -35,6 +35,14 @@ public class SDLWindowManager {
     public void createRenderer() {
 		this.renderer = SDL_CreateRenderer(this.window, null);
         if (renderer is null) this.throwSDLError();
+        if (this.windowProperties.width > 0 && this.windowProperties.height > 0) {
+            SDL_SetRenderLogicalPresentation(
+                this.renderer,
+                this.windowProperties.width,
+                this.windowProperties.height,
+                SDL_LOGICAL_PRESENTATION_LETTERBOX
+            );
+        }
 	}
 
     public void quitSDL() {
