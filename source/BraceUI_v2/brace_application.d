@@ -36,6 +36,18 @@ public class BraceApplication : View!BraceApplication {
             }
         }
 
+        SDL_FRect rect = {
+            0, 0,
+            100, 100
+        };
+        SDL_SetRenderDrawColor(renderer,
+            100,
+            200,
+            200,
+            255
+        );
+        SDL_RenderFillRect(renderer, &rect);
+
         this.render(renderer);
     }
 
@@ -46,9 +58,5 @@ public class BraceApplication : View!BraceApplication {
             width: cast(int) this.width,
             height: cast(int) this.height
         );
-    }
-
-    override public View!BraceApplication content() {
-        return null;
     }
 }
