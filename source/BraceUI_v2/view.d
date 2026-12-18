@@ -5,16 +5,16 @@ import style_builder;
 import bindbc.sdl;
 
 public class View(T) : StyleBuilder!T {
-    protected T[] children;
+    protected View[] children;
 
-    public this(T[] children...) {
+    public this(View!T[] children...) {
         this.children = children.dup;
         if (auto child = this.content()) {
             this.children ~= child;
         }
     }
 
-    public T content() {
+    public View!T content() {
         return null;
     }
 
@@ -59,8 +59,4 @@ public class View(T) : StyleBuilder!T {
             }
         }
     }
-}
-
-class Container : View!Container {
-
 }

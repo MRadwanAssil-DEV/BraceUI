@@ -48,10 +48,7 @@ public class BraceApplication : View!BraceApplication {
         );
     }
 
-    override public BaseView content() {
-        return new Container(
-            
-        )
-        .size(100, 100);
+    override public View!BraceApplication content() {
+        return null;
     }
 }
