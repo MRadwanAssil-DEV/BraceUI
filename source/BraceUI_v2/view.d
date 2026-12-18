@@ -13,6 +13,9 @@ public class View : StyleBuilder {
     public this(View[] children...) {
         this.children = children.dup;
         if (auto child = this.content()) {
+            if (!this.hasExplicitBackgroundColor) {
+                this.style.backgroundColor = Color(0, 0, 0, 0);
+            }
             this.children ~= child;
         }
     }

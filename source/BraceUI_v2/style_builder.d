@@ -2,6 +2,7 @@ import style;
 
 public abstract class StyleBuilder {
     protected Style style;
+    protected bool hasExplicitBackgroundColor = false;
 
     //--backgroundColor--//
     public @property Color backgroundColor() const {
@@ -10,6 +11,7 @@ public abstract class StyleBuilder {
 
     public @property This backgroundColor(this This)(Color value) {
         this.style.backgroundColor = value;
+        this.hasExplicitBackgroundColor = true;
         return cast(This) this;
     }
     //--backgroundColor--//
@@ -124,12 +126,12 @@ public abstract class StyleBuilder {
     }
 
     public @property This transformY(this This)(float value) {
-        this.style.transform.transformX = value;
+        this.style.transform.transformY = value;
         return cast(This) this;
     }
 
     public @property This transform(this This)(Transform transform) {
-        this.style.transform.transform = transform;
+        this.style.transform = transform;
         return cast(This) this;
     }
     

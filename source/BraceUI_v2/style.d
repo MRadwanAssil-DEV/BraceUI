@@ -25,7 +25,10 @@ public struct Transform {
 }
 
 public struct Color {
-    ubyte red, green, blue, alpha = 255;
+    ubyte red = 255;
+    ubyte green = 255;
+    ubyte blue = 255;
+    ubyte alpha = 255;
 }
 
 public struct Spacing {
@@ -42,4 +45,5 @@ public struct Style {
     FLEX_DIRECTION flexDirection = FLEX_DIRECTION.ROW;
     Spacing padding;
     Spacing margin;
+    int borderRadius;
 }
