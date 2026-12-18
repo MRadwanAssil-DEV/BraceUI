@@ -39,6 +39,10 @@ public class BraceApplication : View {
                 this.runEachEventForEachChild(event);
                 return;
             }
+
+            if (event.type == SDL_EVENT_MOUSE_MOTION) {
+                this.runEachMotionEventForEachChild(event);
+            }
             
             this.runEachEventForEachChild(event);
         }

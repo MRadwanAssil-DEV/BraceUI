@@ -9,6 +9,7 @@ public class View : StyleBuilder {
     protected View[] children;
     protected void delegate (SDL_Renderer* renderer) eachFrameCallback;
     protected void delegate (SDL_Event event) eachEventCallback;
+    protected void delegate (SDL_Event event) eachMotionEventCallback;
 
     public this(View[] children...) {
         this.children = children.dup;
@@ -56,20 +57,20 @@ public class View : StyleBuilder {
         immutable float paddingX = this.paddingLeft + this.paddingRight;
         immutable float paddingY = this.paddingTop + this.paddingBottom;
 
-        if (this.width.isNaN) {
+        if (!this.hasExplicitWidth) {
             float computedWidth = contentWidth + paddingX;
             if (this.minimumWidth >= 0) {
                 computedWidth = max(computedWidth, this.minimumWidth);
             }
-            this.width(computedWidth);
+            this.style.frame.width = computedWidth;
         }
 
-        if (this.height.isNaN) {
+        if (!this.hasExplicitHeight) {
             float computedHeight = contentHeight + paddingY;
             if (this.minimumHeight >= 0) {
                 computedHeight = max(computedHeight, this.minimumHeight);
             }
-            this.height(computedHeight);
+            this.style.frame.height = computedHeight;
         }
     }
 
@@ -112,6 +113,10 @@ public class View : StyleBuilder {
         return;
     }
 
+    public void eachMotionEvent(this This)(SDL_Event event) {
+        return;
+    }
+
     public This eachFrame(this This)(void delegate(SDL_Renderer* renderer, This view) callback) {
         auto self = cast(This) this;
         this.eachFrameCallback = (SDL_Renderer* renderer) {
@@ -123,6 +128,14 @@ public class View : StyleBuilder {
     public This eachEvent(this This)(void delegate(SDL_Event event, This view) callback) {
         auto self = cast(This) this;
         this.eachEventCallback = (SDL_Event event) {
+            callback(event, self);
+        };
+        return self;
+    }
+
+    public This eachMotionEvent(this This)(void delegate(SDL_Event event, This view) callback) {
+        auto self = cast(This) this;
+        this.eachMotionEventCallback = (SDL_Event event) {
             callback(event, self);
         };
         return self;
@@ -149,6 +162,18 @@ public class View : StyleBuilder {
         foreach (child; this.children) {
             if (child !is null) {
                 child.runEachFrameForEachChild(renderer);
+            }
+        }
+    }
+
+    public void runEachMotionEventForEachChild(SDL_Event event) {
+        if (this.eachMotionEventCallback !is null) {
+            this.eachMotionEventCallback(event);
+        }
+        this.eachMotionEvent(event);
+        foreach (child; this.children) {
+            if (child !is null) {
+                child.runEachMotionEventForEachChild(event);
             }
         }
     }

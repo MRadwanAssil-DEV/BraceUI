@@ -1,8 +1,11 @@
+import std.math : isNaN;
 import style;
 
 public abstract class StyleBuilder {
     protected Style style;
     protected bool hasExplicitBackgroundColor = false;
+    protected bool hasExplicitWidth = false;
+    protected bool hasExplicitHeight = false;
 
     //--backgroundColor--//
     public @property Color backgroundColor() const {
@@ -55,16 +58,20 @@ public abstract class StyleBuilder {
 
     public @property This frame(this This)(Frame frame) {
         this.style.frame = frame;
+        this.hasExplicitWidth = !frame.width.isNaN;
+        this.hasExplicitHeight = !frame.height.isNaN;
         return cast(This) this;
     }
 
     public @property This height(this This)(float value) {
         this.style.frame.height = value;
+        this.hasExplicitHeight = !value.isNaN;
         return cast(This) this;
     }
 
     public @property This width(this This)(float value) {
         this.style.frame.width = value;
+        this.hasExplicitWidth = !value.isNaN;
         return cast(This) this;
     }
 
@@ -78,15 +85,17 @@ public abstract class StyleBuilder {
         return cast(This) this;
     }
 
-    public @property This minimumSize(this This)(float minimumWidth, float minimumHeight) {
+    public This minimumSize(this This)(float minimumWidth, float minimumHeight) {
         this.style.frame.minimumWidth = minimumWidth;
         this.style.frame.minimumHeight = minimumHeight;
         return cast(This) this;
     }
 
-    public @property This size(this This)(float width, float height) {
+    public This size(this This)(float width, float height) {
         this.style.frame.width = width;
         this.style.frame.height = height;
+        this.hasExplicitWidth = !width.isNaN;
+        this.hasExplicitHeight = !height.isNaN;
         return cast(This) this;
     }
 
@@ -100,7 +109,7 @@ public abstract class StyleBuilder {
         return cast(This) this;
     }
 
-    public @property This begin(this This)(float beginX, float beginY) {
+    public This begin(this This)(float beginX, float beginY) {
         this.style.frame.beginX = beginX;
         this.style.frame.beginY = beginY;
         return cast(This) this;
@@ -108,15 +117,15 @@ public abstract class StyleBuilder {
     //--frame--//
 
     //--transform--//
-    public @property float transformX() {
+    public @property float transformX() const {
         return this.style.transform.transformX;
     }
 
-    public @property float transformY() {
+    public @property float transformY() const {
         return this.style.transform.transformY;
     }
 
-    public @property Transform transform() {
+    public @property Transform transform() const {
         return this.style.transform;
     }
 
@@ -135,7 +144,7 @@ public abstract class StyleBuilder {
         return cast(This) this;
     }
     
-    public @property This transform(this This)(float transformX, float transformY) {
+    public This transform(this This)(float transformX, float transformY) {
         this.style.transform.transformX = transformX;
         this.style.transform.transformY = transformY;
         return cast(This) this;
@@ -184,7 +193,7 @@ public abstract class StyleBuilder {
         return cast(This) this;
     }
 
-    public @property This padding(this This)(float vertical, float horizontal) {
+    public This padding(this This)(float vertical, float horizontal) {
         this.style.padding.top = vertical;
         this.style.padding.bottom = vertical;
         this.style.padding.right = horizontal;
@@ -269,7 +278,7 @@ public abstract class StyleBuilder {
         return cast(This) this;
     }
 
-    public @property This margin(this This)(float vertical, float horizontal) {
+    public This margin(this This)(float vertical, float horizontal) {
         this.style.margin.top = vertical;
         this.style.margin.bottom = vertical;
         this.style.margin.right = horizontal;
@@ -322,4 +331,15 @@ public abstract class StyleBuilder {
         return cast(This) this;
     }
     //--margin--//
+
+    //--borderRadius--//
+    public @property int borderRadius() const {
+        return this.style.borderRadius;
+    }
+
+    public @property This borderRadius(this This)(int value) {
+        this.style.borderRadius = value;
+        return cast(This) this;
+    }
+    //--borderRadius--//
 }
