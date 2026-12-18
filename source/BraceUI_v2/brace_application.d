@@ -32,9 +32,11 @@ public class BraceApplication : View {
             if (event.type == SDL_EVENT_QUIT) {
                 this.viewport.closeWindow();
             }
+            
+            this.runEachEventForEachChild(event);
         }
 
-        this.render(renderer);
+        this.runEachFrameForEachChild(renderer);
     }
 
     public this(View[] children...) {

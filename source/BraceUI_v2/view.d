@@ -6,6 +6,8 @@ import bindbc.sdl;
 
 public class View : StyleBuilder {
     protected View[] children;
+    protected void delegate (SDL_Renderer* renderer) eachFrameCallback;
+    protected void delegate (SDL_Event event) eachEventCallback;
 
     public this(View[] children...) {
         this.children = children.dup;
@@ -48,6 +50,41 @@ public class View : StyleBuilder {
                 computedHeight = min(computedHeight, this.minimumHeight);
             }
             this.height(computedHeight);
+        }
+    }
+
+    public void eachFrame(this This)(SDL_Renderer* renderer) {
+        return;
+    }
+
+    public void eachEvent(this This)(SDL_Event event) {
+        return;
+    }
+
+    public This eachFrame(this This)(void delegate (SDL_Renderer* renderer) callback) {
+        this.eachFrameCallback = callback;
+        return cast(This) this;
+    }
+
+    public This eachEvent(this This)(void delegate (SDL_Event event) event) {
+        this.eachEventCallback = event;
+        return cast(This) this;
+    }
+
+    public void runEachEventForEachChild(SDL_Event event) {
+        this.eachEventCallback(event);
+        this.eachEvent(event);
+        foreach (child; this.children) {
+            child.runEachEventForEachChild(event);
+        }
+    }
+
+    public void runEachFrameForEachChild(SDL_Renderer* renderer) {
+        this.render(renderer);
+        this.eachFrameCallback(renderer);
+        this.eachFrame(renderer);
+        foreach (child; this.children) {
+            child.runEachFrameForEachChild(renderer);
         }
     }
 
