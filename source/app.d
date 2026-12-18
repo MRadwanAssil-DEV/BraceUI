@@ -5,7 +5,7 @@ void main() {
         new View()
             .size(200, 200)
             .backgroundColor(Color(255, 255, 0, 255))
-            .eachEvent((SDL_Event event, view) {
+            .eachEvent((SDL_Event event, View view) {
                 
             })
     )

@@ -61,32 +61,44 @@ public class View : StyleBuilder {
         return;
     }
 
-    public This eachFrame(this This)(void delegate (SDL_Renderer* renderer, ref This view) callback) {
-        this.eachFrameCallback = callback;
-        return cast(This) this;
+    public This eachFrame(this This)(void delegate(SDL_Renderer* renderer, This view) callback) {
+        auto self = cast(This) this;
+        this.eachFrameCallback = (SDL_Renderer* renderer) {
+            callback(renderer, self);
+        };
+        return self;
     }
 
-    public This eachEvent(this This)(void delegate (SDL_Event event, ref This view) event) {
-        this.eachEventCallback = event;
-        return cast(This) this;
+    public This eachEvent(this This)(void delegate(SDL_Event event, This view) callback) {
+        auto self = cast(This) this;
+        this.eachEventCallback = (SDL_Event event) {
+            callback(event, self);
+        };
+        return self;
     }
 
     public void runEachEventForEachChild(SDL_Event event) {
-        if (this.eachEventCallback !is null)
-        this.eachEventCallback(event);
+        if (this.eachEventCallback !is null) {
+            this.eachEventCallback(event);
+        }
         this.eachEvent(event);
         foreach (child; this.children) {
-            child.runEachEventForEachChild(event);
+            if (child !is null) {
+                child.runEachEventForEachChild(event);
+            }
         }
     }
 
     public void runEachFrameForEachChild(SDL_Renderer* renderer) {
         this.render(renderer);
-        if (this.eachFrameCallback !is null)
-        this.eachFrameCallback(renderer);
+        if (this.eachFrameCallback !is null) {
+            this.eachFrameCallback(renderer);
+        }
         this.eachFrame(renderer);
         foreach (child; this.children) {
-            child.runEachFrameForEachChild(renderer);
+            if (child !is null) {
+                child.runEachFrameForEachChild(renderer);
+            }
         }
     }
 
