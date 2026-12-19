@@ -34,7 +34,7 @@ class GestureDetector : View {
         return;
     }
 
-    public GestureDetector onPressIn(this This)(void delegate(SDL_Event event, This button) callback) {
+    public GestureDetector onPressIn(this This)(void delegate(SDL_Event event, This gestureDetector) callback) {
         auto self = cast(This) this;
         this.onPressInCallback = (SDL_Event event) { callback(event, self); };
         return this;
@@ -44,7 +44,7 @@ class GestureDetector : View {
         return;
     }
 
-    public GestureDetector onRelease(this This)(void delegate(SDL_Event event, This button) callback) {
+    public GestureDetector onRelease(this This)(void delegate(SDL_Event event, This gestureDetector) callback) {
         auto self = cast(This) this;
         this.onReleaseCallback = (SDL_Event event) { callback(event, self); };
         return this;
@@ -54,7 +54,7 @@ class GestureDetector : View {
         return;
     }
 
-    public GestureDetector onHover(this This)(void delegate(SDL_Event event, This button) callback) {
+    public GestureDetector onHover(this This)(void delegate(SDL_Event event, This gestureDetector) callback) {
         auto self = cast(This) this;
         this.onHoverCallback = (SDL_Event event) { callback(event, self); };
         return this;
@@ -64,7 +64,7 @@ class GestureDetector : View {
         return;
     }
 
-    public GestureDetector onHoverIn(this This)(void delegate(SDL_Event event, This button) callback) {
+    public GestureDetector onHoverIn(this This)(void delegate(SDL_Event event, This gestureDetector) callback) {
         auto self = cast(This) this;
         this.onHoverInCallback = (SDL_Event event) { callback(event, self); };
         return this;
@@ -74,7 +74,7 @@ class GestureDetector : View {
         return;
     }
 
-    public GestureDetector onHoverOut(this This)(void delegate(SDL_Event event, This button) callback) {
+    public GestureDetector onHoverOut(this This)(void delegate(SDL_Event event, This gestureDetector) callback) {
         auto self = cast(This) this;
         this.onHoverOutCallback = (SDL_Event event) { callback(event, self); };
         return this;
@@ -84,7 +84,7 @@ class GestureDetector : View {
         return;
     }
 
-    public GestureDetector onHold(this This)(void delegate(SDL_Event event, This button) callback) {
+    public GestureDetector onHold(this This)(void delegate(SDL_Event event, This gestureDetector) callback) {
         auto self = cast(This) this;
         this.onHoldCallback = (SDL_Event event) { callback(event, self); };
         return this;

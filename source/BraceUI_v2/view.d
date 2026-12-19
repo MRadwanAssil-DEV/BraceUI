@@ -70,8 +70,8 @@ public class View : StyleBuilder {
         }
 
         immutable bool parentSizeDependsOnChildren =
-            this.parent.style.frame.width.isNaN ||
-            this.parent.style.frame.height.isNaN;
+            (this.parent.style.frame.width.isNaN && this.parent.style.frame.widthPercent.isNaN) ||
+            (this.parent.style.frame.height.isNaN && this.parent.style.frame.heightPercent.isNaN);
 
         immutable bool parentArrangementDependsOnChildren =
             this.parent.style.justifyContent != JUSTIFY_CONTENT.FLEX_START ||
@@ -129,6 +129,60 @@ public class View : StyleBuilder {
         }
     }
 
+    private float getParentInnerWidth() const nothrow @nogc {
+        if (this.parent is null) {
+            return float.nan;
+        }
+        immutable float pw = this.parent.layoutFrame.width;
+        if (pw.isNaN || pw <= 0.0f) {
+            return float.nan;
+        }
+        return max(0.0f, pw - this.parent.style.padding.left - this.parent.style.padding.right);
+    }
+
+    private float getParentInnerHeight() const nothrow @nogc {
+        if (this.parent is null) {
+            return float.nan;
+        }
+        immutable float ph = this.parent.layoutFrame.height;
+        if (ph.isNaN || ph <= 0.0f) {
+            return float.nan;
+        }
+        return max(0.0f, ph - this.parent.style.padding.top - this.parent.style.padding.bottom);
+    }
+
+    private float resolveChildWidth(const View child, float parentInnerW = float.nan) const nothrow @nogc {
+        immutable float pw = parentInnerW.isNaN ? child.getParentInnerWidth() : parentInnerW;
+        if (!child.style.frame.widthPercent.isNaN && !pw.isNaN && pw > 0.0f) {
+            return (pw * child.style.frame.widthPercent) / 100.0f;
+        }
+        return child.style.frame.width;
+    }
+
+    private float resolveChildHeight(const View child, float parentInnerH = float.nan) const nothrow @nogc {
+        immutable float ph = parentInnerH.isNaN ? child.getParentInnerHeight() : parentInnerH;
+        if (!child.style.frame.heightPercent.isNaN && !ph.isNaN && ph > 0.0f) {
+            return (ph * child.style.frame.heightPercent) / 100.0f;
+        }
+        return child.style.frame.height;
+    }
+
+    private float resolveSelfWidth() const nothrow @nogc {
+        immutable float pw = this.getParentInnerWidth();
+        if (!this.style.frame.widthPercent.isNaN && !pw.isNaN && pw > 0.0f) {
+            return (pw * this.style.frame.widthPercent) / 100.0f;
+        }
+        return this.style.frame.width;
+    }
+
+    private float resolveSelfHeight() const nothrow @nogc {
+        immutable float ph = this.getParentInnerHeight();
+        if (!this.style.frame.heightPercent.isNaN && !ph.isNaN && ph > 0.0f) {
+            return (ph * this.style.frame.heightPercent) / 100.0f;
+        }
+        return this.style.frame.height;
+    }
+
     protected ALIGN_ITEMS resolveChildAlign(const View child) const nothrow @nogc {
         final switch (child.style.alignSelf) {
             case ALIGN_SELF.AUTO:
@@ -158,29 +212,33 @@ public class View : StyleBuilder {
             : (child.style.margin.left + child.style.margin.right);
     }
 
-    private float getChildInitialMainSize(const View child, bool isRow) const nothrow @nogc {
+    private float getChildInitialMainSize(const View child, bool isRow, float innerW = float.nan, float innerH = float.nan) const nothrow @nogc {
         if (!child.style.flex.basis.isNaN) {
             return max(0.0f, child.style.flex.basis);
         }
         if (isRow) {
-            return !child.style.frame.width.isNaN
-                ? max(0.0f, child.style.frame.width)
+            immutable float w = this.resolveChildWidth(child, innerW);
+            return !w.isNaN
+                ? max(0.0f, w)
                 : max(0.0f, child.layoutFrame.width);
         } else {
-            return !child.style.frame.height.isNaN
-                ? max(0.0f, child.style.frame.height)
+            immutable float h = this.resolveChildHeight(child, innerH);
+            return !h.isNaN
+                ? max(0.0f, h)
                 : max(0.0f, child.layoutFrame.height);
         }
     }
 
-    private float getChildInitialCrossSize(const View child, bool isRow) const nothrow @nogc {
+    private float getChildInitialCrossSize(const View child, bool isRow, float innerW = float.nan, float innerH = float.nan) const nothrow @nogc {
         if (isRow) {
-            return !child.style.frame.height.isNaN
-                ? max(0.0f, child.style.frame.height)
+            immutable float h = this.resolveChildHeight(child, innerH);
+            return !h.isNaN
+                ? max(0.0f, h)
                 : max(0.0f, child.layoutFrame.height);
         } else {
-            return !child.style.frame.width.isNaN
-                ? max(0.0f, child.style.frame.width)
+            immutable float w = this.resolveChildWidth(child, innerW);
+            return !w.isNaN
+                ? max(0.0f, w)
                 : max(0.0f, child.layoutFrame.width);
         }
     }
@@ -225,6 +283,17 @@ public class View : StyleBuilder {
         immutable float gapCross = isRow ? this.style.gap.row : this.style.gap.column;
         immutable bool wraps = (this.style.flex.wrap != FLEX_WRAP.NO_WRAP);
 
+        immutable float effW = this.resolveSelfWidth();
+        immutable float effH = this.resolveSelfHeight();
+
+        immutable float paddingX = this.style.padding.left + this.style.padding.right;
+        immutable float paddingY = this.style.padding.top + this.style.padding.bottom;
+
+        immutable float baseW = !effW.isNaN ? effW : this.layoutFrame.width;
+        immutable float baseH = !effH.isNaN ? effH : this.layoutFrame.height;
+        immutable float innerW = max(0.0f, baseW - paddingX);
+        immutable float innerH = max(0.0f, baseH - paddingY);
+
         View[] activeChildren;
         activeChildren.reserve(this.children.length);
 
@@ -236,12 +305,7 @@ public class View : StyleBuilder {
             activeChildren ~= child;
         }
 
-        immutable float paddingX = this.style.padding.left + this.style.padding.right;
-        immutable float paddingY = this.style.padding.top + this.style.padding.bottom;
-
-        immutable bool hasExplicitMain = isRow
-            ? !this.style.frame.width.isNaN
-            : !this.style.frame.height.isNaN;
+        immutable bool hasExplicitMain = isRow ? !effW.isNaN : !effH.isNaN;
 
         float maxMainContent = 0.0f;
         float totalCrossContent = 0.0f;
@@ -251,8 +315,8 @@ public class View : StyleBuilder {
                 float lineMain = 0.0f;
                 float lineCross = 0.0f;
                 foreach (i, child; activeChildren) {
-                    immutable float mainSize = this.getChildInitialMainSize(child, isRow);
-                    immutable float crossSize = this.getChildInitialCrossSize(child, isRow);
+                    immutable float mainSize = this.getChildInitialMainSize(child, isRow, innerW, innerH);
+                    immutable float crossSize = this.getChildInitialCrossSize(child, isRow, innerW, innerH);
                     lineMain += mainSize + this.getChildMainMargin(child, isRow);
                     if (i > 0) {
                         lineMain += gapMain;
@@ -262,7 +326,7 @@ public class View : StyleBuilder {
                 maxMainContent = lineMain;
                 totalCrossContent = lineCross;
             } else {
-                immutable float explicitMain = isRow ? this.style.frame.width : this.style.frame.height;
+                immutable float explicitMain = isRow ? effW : effH;
                 immutable float paddingMain = isRow ? paddingX : paddingY;
                 immutable float availableMain = max(0.0f, explicitMain - paddingMain);
 
@@ -272,8 +336,8 @@ public class View : StyleBuilder {
                 size_t lineCount = 0;
 
                 foreach (child; activeChildren) {
-                    immutable float itemMain = this.getChildInitialMainSize(child, isRow) + this.getChildMainMargin(child, isRow);
-                    immutable float itemCross = this.getChildInitialCrossSize(child, isRow) + this.getChildCrossMargin(child, isRow);
+                    immutable float itemMain = this.getChildInitialMainSize(child, isRow, innerW, innerH) + this.getChildMainMargin(child, isRow);
+                    immutable float itemCross = this.getChildInitialCrossSize(child, isRow, innerW, innerH) + this.getChildCrossMargin(child, isRow);
                     immutable float nextGap = (lineItemCount > 0) ? gapMain : 0.0f;
 
                     if (lineItemCount > 0 && (currentLineMain + nextGap + itemMain) > availableMain) {
@@ -306,12 +370,12 @@ public class View : StyleBuilder {
         immutable float rawWidth = isRow ? (maxMainContent + paddingX) : (totalCrossContent + paddingX);
         immutable float rawHeight = isRow ? (totalCrossContent + paddingY) : (maxMainContent + paddingY);
 
-        float computedWidth = this.style.frame.width.isNaN ? rawWidth : this.style.frame.width;
+        float computedWidth = effW.isNaN ? rawWidth : effW;
         if (this.style.frame.minimumWidth >= 0) {
             computedWidth = max(computedWidth, this.style.frame.minimumWidth);
         }
 
-        float computedHeight = this.style.frame.height.isNaN ? rawHeight : this.style.frame.height;
+        float computedHeight = effH.isNaN ? rawHeight : effH;
         if (this.style.frame.minimumHeight >= 0) {
             computedHeight = max(computedHeight, this.style.frame.minimumHeight);
         }
@@ -334,13 +398,11 @@ public class View : StyleBuilder {
         immutable float originX = this.layoutFrame.beginX + this.style.padding.left + this.style.transform.transformX;
         immutable float originY = this.layoutFrame.beginY + this.style.padding.top + this.style.transform.transformY;
 
-        immutable float innerMainSize = isRow
-            ? max(0.0f, this.layoutFrame.width - this.style.padding.left - this.style.padding.right)
-            : max(0.0f, this.layoutFrame.height - this.style.padding.top - this.style.padding.bottom);
+        immutable float innerW = max(0.0f, this.layoutFrame.width - this.style.padding.left - this.style.padding.right);
+        immutable float innerH = max(0.0f, this.layoutFrame.height - this.style.padding.top - this.style.padding.bottom);
 
-        immutable float innerCrossSize = isRow
-            ? max(0.0f, this.layoutFrame.height - this.style.padding.top - this.style.padding.bottom)
-            : max(0.0f, this.layoutFrame.width - this.style.padding.left - this.style.padding.right);
+        immutable float innerMainSize = isRow ? innerW : innerH;
+        immutable float innerCrossSize = isRow ? innerH : innerW;
 
         View[] activeChildren;
         activeChildren.reserve(this.children.length);
@@ -360,8 +422,8 @@ public class View : StyleBuilder {
         float[] crossSizes = new float[activeChildren.length];
 
         foreach (i, child; activeChildren) {
-            mainSizes[i] = this.clampChildMainSize(child, this.getChildInitialMainSize(child, isRow), isRow);
-            crossSizes[i] = this.clampChildCrossSize(child, this.getChildInitialCrossSize(child, isRow), isRow);
+            mainSizes[i] = this.clampChildMainSize(child, this.getChildInitialMainSize(child, isRow, innerW, innerH), isRow);
+            crossSizes[i] = this.clampChildCrossSize(child, this.getChildInitialCrossSize(child, isRow, innerW, innerH), isRow);
         }
 
         FlexLine[] lines;
@@ -564,8 +626,8 @@ public class View : StyleBuilder {
 
                 if (alignMode == ALIGN_ITEMS.STRETCH) {
                     immutable bool hasExplicitCross = isRow
-                        ? !child.style.frame.height.isNaN
-                        : !child.style.frame.width.isNaN;
+                        ? !this.resolveChildHeight(child, innerH).isNaN
+                        : !this.resolveChildWidth(child, innerW).isNaN;
                     if (!hasExplicitCross) {
                         immutable float stretched = max(0.0f, availableLineCross - this.getChildCrossMargin(child, isRow));
                         childCross = this.clampChildCrossSize(child, stretched, isRow);

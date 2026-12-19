@@ -43,6 +43,14 @@ public abstract class StyleBuilder {
         return this.style.frame.width.isNaN ? this.layoutFrame.width : this.style.frame.width;
     }
 
+    public @property float widthPercent() const {
+        return this.style.frame.widthPercent;
+    }
+
+    public @property float heightPercent() const {
+        return this.style.frame.heightPercent;
+    }
+
     public @property float minimumWidth() const {
         return this.style.frame.minimumWidth;
     }
@@ -80,6 +88,26 @@ public abstract class StyleBuilder {
     public @property This width(this This)(float value) {
         this.style.frame.width = value;
         return cast(This) this;
+    }
+
+    public @property This widthPercent(this This)(float percent) {
+        this.style.frame.widthPercent = percent;
+        return cast(This) this;
+    }
+
+    public @property This heightPercent(this This)(float percent) {
+        this.style.frame.heightPercent = percent;
+        return cast(This) this;
+    }
+
+    public This percentSize(this This)(float widthPercent, float heightPercent) {
+        this.style.frame.widthPercent = widthPercent;
+        this.style.frame.heightPercent = heightPercent;
+        return cast(This) this;
+    }
+
+    public This sizePercent(this This)(float widthPercent, float heightPercent) {
+        return this.percentSize(widthPercent, heightPercent);
     }
 
     public @property This minimumWidth(this This)(float value) {
@@ -148,7 +176,7 @@ public abstract class StyleBuilder {
         this.style.transform = transform;
         return cast(This) this;
     }
-    
+
     public This transform(this This)(float transformX, float transformY) {
         this.style.transform.transformX = transformX;
         this.style.transform.transformY = transformY;

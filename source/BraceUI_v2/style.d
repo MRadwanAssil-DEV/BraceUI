@@ -47,8 +47,32 @@ enum ALIGN_SELF {
 public struct Frame {
     float width = float.nan;
     float height = float.nan;
+    float widthPercent = float.nan;
+    float heightPercent = float.nan;
     float minimumHeight = -1;
     float minimumWidth = -1;
+
+    bool hasWidthPercent() const nothrow @nogc {
+        return widthPercent == widthPercent;
+    }
+
+    bool hasHeightPercent() const nothrow @nogc {
+        return heightPercent == heightPercent;
+    }
+
+    float resolveWidth(float parentWidth) const nothrow @nogc {
+        if (hasWidthPercent()) {
+            return (parentWidth * widthPercent) / 100.0f;
+        }
+        return width;
+    }
+
+    float resolveHeight(float parentHeight) const nothrow @nogc {
+        if (hasHeightPercent()) {
+            return (parentHeight * heightPercent) / 100.0f;
+        }
+        return height;
+    }
 }
 
 public struct LayoutFrame {
