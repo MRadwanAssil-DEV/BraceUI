@@ -1,5 +1,6 @@
 import braceui;
 import std.conv : to;
+import std.stdio;
 
 class MenuElement : View {
     protected string label;
@@ -58,8 +59,10 @@ class MenuElement : View {
 
 class SideBar : View {
     protected MenuElement[] menuElements;
+    protected void delegate(MenuElement menuElement) onMenuElementClicked;
 
-    public this() {
+    public this(void delegate(MenuElement menuElement) onMenuElementClicked) {
+        this.onMenuElementClicked = onMenuElementClicked;
         for (int i = 0; i < 10; i++) {
             menuElements ~= new MenuElement(
                 "label id: " ~ to!string(i),
@@ -68,6 +71,7 @@ class SideBar : View {
                         element.activate(false);
                     }
                     menuElement.activate();
+                    this.onMenuElementClicked(menuElement);
                 }
             );
         }
@@ -97,7 +101,6 @@ class SideBar : View {
 
 class TopAppBar : View {
     override View content() {
-        this.flexGrow(1.0f);
         return new View(
             new View(
                 new Label("BraceUI", scale: 1.8f, textColor: Color(alpha: 255)),
@@ -109,6 +112,7 @@ class TopAppBar : View {
         .backgroundColor(Color(30, 70, 100, 255))
         .widthPercent(100)
         .borderRadius(12)
+        .marginBottom(6)
         .paddingHorizontal(18)
         .flexDirection(FLEX_DIRECTION.ROW)
         .alignItems(ALIGN_ITEMS.CENTER)
@@ -117,10 +121,25 @@ class TopAppBar : View {
 }
 
 class Board : View {
+    protected Label labelReference;
+
+    public void setText(string text) {
+        this.labelReference.text = text;
+        this.markSelfLayoutDirty();
+    }
+
     override View content() {
-        this.flexGrow(1.0f).heightPercent(100);
+        this.flexGrow(1.0f);
         return new View(
-            new TopAppBar()
+            new TopAppBar(),
+            new View(
+                new Label("No Selected")
+                    .setReference(this.labelReference)
+            )
+            .widthPercent(100)
+            .flexGrow(1.0f)
+            .justifyContent(JUSTIFY_CONTENT.CENTER)
+            .alignItems(ALIGN_ITEMS.CENTER)
         )
         .percentSize(100, 100)
         .padding(6)
@@ -129,11 +148,19 @@ class Board : View {
 }
 
 class ContentView : View {
+    protected Board boardReference;
+
+    void onMenuElementClick(MenuElement menuElement) {
+        this.boardReference.setText(menuElement.label);
+    }
+
     override View content() {
         this.percentSize(100, 100);
         return new View(
-            new SideBar(),
-            new Board()
+            new SideBar((MenuElement menuElement) {
+                this.onMenuElementClick(menuElement);
+            }),
+            new Board().setReference(this.boardReference)
         )
         .percentSize(100, 100)
         .flexDirection(FLEX_DIRECTION.ROW);

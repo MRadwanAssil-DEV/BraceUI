@@ -1,340 +1,374 @@
 # BraceUI
 
-A lightweight UI framework written in D on top of SDL3 (`bindbc.sdl`), featuring a fluent builder API, a flexbox-inspired layout engine, and a geometry-based renderer for rectangles, borders, and rounded corners.
+A lightweight, composable UI framework for **D** built on top of **SDL3** (`bindbc-sdl`), featuring a Flexbox-inspired layout engine, mouse and touch gesture detection, rounded-corner polygon rendering, and a dirty-flag invalidation system.
 
-## Architecture Overview
+---
 
-BraceUI separates node state and styling, layout calculation, event dispatch, and SDL rendering across focused modules:
+## About This Documentation (`README.md` Guide)
 
-- `node_element` (`NodeElement`): Holds `Style`, `children`, dirty state tracking, and chainable builder methods (`setSize`, `setPadding`, `setMargin`, `setGap`, `setFlexDirection`, `setJustifyContent`, `setAlignItems`, `setBackgroundColor`, `setBorder`, `setBorderRadius`, etc.).
-- `view` (`View`): Extends `NodeElement` with component lifecycle hooks (`content()`, `eachFrame()`, `eachEvent()`, `runEventHandler()`, `setState()`), layout pass logic (`calculateLayout()`, `calculateLayoutAt()`), and rendering (`render()`).
-- `style` (`Style`, `Frame`, `Edges`, `Gap`, `Color`, enums): Defines layout and visual properties (`FLEX_DIRECTION`, `ALIGN_ITEMS`, `JUSTIFY_CONTENT`, `POSITION_TYPE`).
-- `renderer` (`Renderer`): Renders filled rectangles, rectangular strokes, and rounded rectangles/borders using `SDL_RenderFillRect` and `SDL_RenderGeometry` with alpha blending (`SDL_BLENDMODE_BLEND`).
-- `sdl_window_manager` & `Viewport`: Initializes SDL video, creates the window and renderer, runs the event and render loop, and forwards events to the root `View`.
+This `README.md` is structured as a complete reference and example guide for **BraceUI**:
 
-## How It Works
+1. **Architecture & Rendering Lifecycle**: How `BraceApplication`, `Viewport`, `SDLWindowManager`, and `View` boot up, handle events, recalculate layout, and draw frames.
+2. **How `View` Works Internally**: How `measureLayout()` and `layoutChildren()` resolve dimensions, percentages, margins, paddings, gaps, wrapping, `flexGrow`/`flexShrink`, and alignment.
+3. **Passing Functions, Callbacks & References Between Views**: How parent/child/sibling views pass D delegates, capture typed references with `.setReference(...)`, and trigger updates.
+4. **Using `GestureDetector` & Inheriting / Overriding Events**: How to use `GestureDetector` directly as well as how to subclass (`inheritance`) `GestureDetector` and `override` its event methods (`onHoverIn`, `onHoverOut`, `onHover`, `onPressIn`, `onHold`, `onRelease`).
+5. **Hidden & Subtle Features Under the Hood**: Less obvious mechanics in the codebase (`this This` fluent typing, two distinct dirty-flag paths, `float.nan` auto/unset semantics, touch/finger coordinate conversion, padding-aware hit testing, polygon rounded corners, reusable debug-text buffer, and default `Color.alpha = 0`).
+6. **Complete Examples for Every Feature**: Ready-to-copy D snippets covering minimal apps, custom `GestureDetector` subclasses, `Slider`, `Label`, Flexbox layouts, and custom `eachFrame` rendering.
 
-### 1. Component Construction and `content()`
-When a `View` subclass is instantiated, its constructor calls `this.content()`. If a child `View` is returned, it is appended to `this.children`. Composite components can assemble subtrees inside `content()`, while dynamic views can build or mutate children via `addChild` and `setChildren`.
+---
 
-### 2. State Updates and Dirty Tracking
-Calling `setState(callback)` runs the state mutation delegate and marks the node dirty via `markDirty()`. Layout methods (`setSize`, `setPadding`, `setMargin`, `setFlexDirection`, etc.) also mark the node dirty.
+## Architecture & Rendering Lifecycle
 
-### 3. Layout Pass (`calculateLayout` / `calculateLayoutAt`)
-During `render(SDL_Renderer*)`:
+BraceUI separates **window & render loop management** from **layout & widget rendering**:
 
-1. `eachFrame()` runs first.
-2. If the node is marked dirty (`isLayoutDirty()`), `calculateLayout()` runs from the node's position.
-3. Children are split into `flowChildren` (`POSITION_TYPE.RELATIVE`) and `absChildren` (`POSITION_TYPE.ABSOLUTE`).
-4. Flow children are measured recursively, summed along the main axis (`ROW`, `COLUMN`, `ROW_REVERSE`, `COLUMN_REVERSE`) including margins and gaps, and measured across the cross axis.
-5. The container resolves its own width and height from explicit specs (`specWidth` / `specHeight`) or natural content size, clamped by `minWidth`/`maxWidth` and `minHeight`/`maxHeight`.
-6. Remaining or deficit main-axis space is distributed using `flexGrow` or `flexShrink`, positioned according to `justifyContent` and `isReverse`, and aligned along the cross axis using `alignItems` (`STRETCH`, `FLEX_START`, `CENTER`, `FLEX_END`, `BASELINE`).
-7. Absolute children are sized and positioned relative to the container's inner padded origin (`offsetX`, `offsetY`, plus margins).
+* **`BraceApplication`** (extends `View`): Acts as the root container and orchestrates `Viewport`, window sizing, resize events, and the per-frame callback.
+* **`Viewport`**: Owns `WindowProperties` and an `SDLWindowManager` instance; exposes `initializeWindow()` and `closeWindow()`.
+* **`SDLWindowManager`**: Initializes `SDL_INIT_VIDEO`, creates a resizable `SDL_Window` and `SDL_Renderer` (with `SDL_LOGICAL_PRESENTATION_DISABLED`), and runs the main loop targeting ~120 FPS (`SDL_Delay(1000 / 120)`).
+* **`View`**: The base node for every layout container and widget (`Label`, `GestureDetector`, `Slider`, and custom subclasses).
 
-### 4. Rendering (`Renderer`)
-`View.render` draws its own `Style` via `Renderer.renderBaseStyle` / `Renderer.renderSelf`, then recursively calls `render` on each child. `Renderer` clamps `borderRadius` and `borderWidth` to half the smaller side, draws flat regions with `SDL_FRect`, and triangulates rounded corner fans and bands into `SDL_Vertex` buffers submitted through `SDL_RenderGeometry`.
+### Startup & Per-Frame Flow
 
-### 5. Event Dispatch
-`Viewport.openWindow()` polls `SDL_Event` items in the main loop and passes each event into `content.runEventHandler(event)`, which invokes `eachEvent(event)` on the node and propagates down `this.children`.
+1. **Construction (`this(View[] children...)`)**:
+   * Explicitly passed `children` are attached first via `addChildInternal(child)`.
+   * `this.content()` is then called once; if non-null, it is attached as a child too. If no explicit `backgroundColor` was set on a view that provides `content()`, its background defaults to transparent (`Color(0, 0, 0, 0)`).
+2. **Application Boot (`runApplication()`)**:
+   * Calls `this.calculateLayout()` to compute initial dimensions.
+   * Copies `this.width` and `this.height` into `windowProperties`, creates the `Viewport`, and starts the SDL loop.
+3. **Each Loop Iteration (`SDLWindowManager.startRenderer`)**:
+   * `SDL_RenderClear(renderer)`
+   * `BraceApplication.rendererCallback(renderer, event)`:
+     * Polls all queued `SDL_Event`s and converts coordinates via `SDL_ConvertEventToRenderCoordinates`.
+     * Handles `SDL_EVENT_QUIT` (`closeWindow()` + propagates event).
+     * Handles `SDL_EVENT_WINDOW_RESIZED` and `SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED` via `onScreenSizeChanged(newW, newH)` (updates frame & layout sizes, marks subtree dirty, and recalculates layout).
+     * Dispatches `SDL_EVENT_MOUSE_MOTION` via `runEachMotionEventForEachChild(event)`.
+     * Dispatches every event via `runEachEventForEachChild(event)`.
+     * Renders the tree via `runEachFrameForEachChild(renderer)` (`Renderer.renderStyle` -> `eachFrameCallback` -> `eachFrame` -> children).
+     * Calls `this.calculateLayout()` at the end of the callback to flush any layout changes made during event/frame handling.
+   * `SDL_RenderPresent(renderer)` and `SDL_Delay(1000 / 120)`.
 
-## Examples
+---
 
-### Example 1: Dynamic Flexbox Container (`Box` + `ContentView`)
-- Defines a `Box` component (`100x100`, semi-transparent red background, `10` border radius) inside `content()`.
-- `ContentView` listens for key events:
-  - Pressing `D` appends a new `Box` child.
-  - Pressing `A` toggles `flexDirection` between `FLEX_DIRECTION.ROW` and `FLEX_DIRECTION.COLUMN`.
-- The root `ContentView` is configured with margins, padding, gap, border radius, and background color inside `Viewport`.
+## How `View` Works Internally
+
+Layout runs in two phases inside `calculateLayout()`:
+
+### 1. `measureLayout()`
+* Resolves self width/height (`resolveSelfWidth` / `resolveSelfHeight`): uses percentage of parent's inner content area if `widthPercent` / `heightPercent` is set (`!isNaN`), otherwise falls back to `style.frame.width` / `style.frame.height`.
+* Recursively calls `measureLayout()` on children whose `isLayoutDirty` is `true`.
+* Calculates content requirements along the main and cross axes based on `flexDirection` (`ROW` or `COLUMN`), `padding`, `gap` (`row` and `column`), and `flex.wrap`.
+* Applies `minimumWidth` and `minimumHeight` clamps (when `>= 0`) and stores results in `this.layoutFrame`.
+
+### 2. `layoutChildren()`
+* Computes inner origin (`beginX + padding.left + transform.transformX`, `beginY + padding.top + transform.transformY`) and inner dimensions (`innerW`, `innerH`).
+* Resolves each child's initial main and cross sizes (`flex.basis` takes priority over width/height; percentage sizes resolve against parent's inner width/height).
+* Groups children into `FlexLine` rows/columns when `flex.wrap != FLEX_WRAP.NO_WRAP`.
+* **Flex Grow & Shrink**:
+  * Positive free space (`deltaMain > 0`) is distributed proportionally by `flex.grow`.
+  * Overflow (`deltaMain < 0`) is reduced proportionally by `mainSize * flex.shrink`.
+* **Alignment**:
+  * Main axis uses `justifyContent` (`FLEX_START`, `FLEX_END`, `CENTER`, `SPACE_BETWEEN`, `SPACE_AROUND`, `SPACE_EVENLY`).
+  * Cross axis uses `alignContent` for multi-line wrapping and `alignItems` (overridable per child via `alignSelf`) for positioning and `STRETCH` sizing.
+* Sets each child's position with `child.begin(childX, childY)` and recurses into `child.layoutChildren()`, clearing `_layoutDirty` and `_subtreeLayoutDirty`.
+
+---
+
+## Passing Functions, Callbacks & References Between Views
+
+BraceUI lets views pass functions (`void delegate(...)` / `bool delegate()`) and capture typed pointers/references to other views cleanly.
+
+### 1. Passing Delegates Into Child Views
+A container or widget can accept a delegate in its constructor (or property) and invoke it when a user action happens:
 
 ```d
-import braceui;
+class SideBar : View {
+    protected void delegate(string selectedLabel) onItemSelected;
 
-class Box : View {
-    override View content() {
-        return new View()
-            .setSize(100, 100)
-            .setBackgroundColor(Color(255, 0, 0, 100))
-            .setBorderRadius(10);
+    public this(void delegate(string selectedLabel) onItemSelected) {
+        this.onItemSelected = onItemSelected;
+        super();
     }
-}
 
-class ContentView : View {
-    override void eachEvent(SDL_Event event) {
-        switch (event.key.key) {
-            case (SDLK_D):
-                this.addChild(new Box());
-                break;
-            case (SDLK_A):
-                if (this.style.flexDirection == FLEX_DIRECTION.ROW) {
-                    this.setFlexDirection(FLEX_DIRECTION.COLUMN);
-                    return;
-                }
-                this.setFlexDirection(FLEX_DIRECTION.ROW);
-                break;
-            default:
-                break;
+    private void notifySelection(string label) {
+        if (this.onItemSelected !is null) {
+            this.onItemSelected(label);
         }
     }
-}
-
-void main() {
-    Viewport()
-        .setTitle("BraceUI")
-        .setWindowSize(800, 600)
-        .setContent(new ContentView()
-            .setBackgroundColor(Color(255, 255, 255, 255))
-            .setMargin(20)
-            .setBorderRadius(30)
-            .setGap(10)
-            .setPadding(20)
-        )
-        .openWindow();
 }
 ```
 
-### Example 2: Mouse-Driven Multi-Curve Grid (`CurveCell` + `ContentView`)
-- Tracks `mouseX` and `mouseY` on `SDL_EVENT_MOUSE_MOTION` and calls `setState` to rebuild curve cells.
-- Generates `curveCount` (`3`) cubic Bezier curves from `(50, 180)` to `(max(50, mouseX), max(180, mouseY))` with spread and arch offsets.
-- Samples points along each curve, checks nearby grid cells (`step = 16`) within `maxReach` using point-to-segment distance, computes coverage and interpolation factor `t`, deduplicates cells by grid coordinate key `(gx, gy)` keeping highest coverage, and spawns `ABSOLUTE`-positioned `CurveCell` views colored by curve index, progress `t`, coverage, and tip state.
+### 2. Connecting Sibling Views via `.setReference(...)`
+`View.setReference(ref V target)` assigns `cast(This) this` into `target` and returns `this` so you can chain styles right after it. A common parent can store references to child/sibling views and call their methods from another child's callback:
 
 ```d
-import braceui;
-import std.algorithm : max, min;
-import std.math : sqrt;
+class MainSplitView : View {
+    protected InspectorPanel inspectorRef;
 
-class CurveCell : View {
-    public this(int x, int y, int size, Color bgColor, int radius = 6) {
-        this.style.position = POSITION_TYPE.ABSOLUTE;
-        this
-            .setStartX(x)
-            .setStartY(y)
-            .setSize(size, size)
-            .setBackgroundColor(bgColor)
-            .setBorderRadius(radius);
-    }
-}
-
-class ContentView : View {
-    private float mouseX = 250.0f;
-    private float mouseY = 250.0f;
-    private int step = 16;
-    private int curveCount = 3;
-
-    private struct CellInfo {
-        int gx;
-        int gy;
-        float t;
-        float coverage;
-        int curveIdx;
-        bool isTip;
-    }
-
-    private Color curveColor(float t, float coverage, int curveIdx, bool isTip = false) {
-        t = max(0.0f, min(1.0f, t));
-        coverage = max(0.0f, min(1.0f, coverage));
-
-        ubyte r;
-        ubyte g;
-        ubyte b;
-
-        if (isTip) {
-            r = 255;
-            g = 225;
-            b = 60;
-        } else if (curveIdx % 3 == 0) {
-            r = cast(ubyte)(95 + (255 - 95) * t);
-            g = cast(ubyte)(65 + (90 - 65) * t);
-            b = cast(ubyte)(255 + (140 - 255) * t);
-        } else if (curveIdx % 3 == 1) {
-            r = cast(ubyte)(40 + (120 - 40) * t);
-            g = cast(ubyte)(210 + (245 - 210) * t);
-            b = cast(ubyte)(235 + (170 - 235) * t);
-        } else {
-            r = cast(ubyte)(235 + (255 - 235) * t);
-            g = cast(ubyte)(90 + (185 - 90) * t);
-            b = cast(ubyte)(190 + (75 - 190) * t);
-        }
-
-        float curvedCov = coverage * coverage;
-        ubyte a = cast(ubyte)(20 + curvedCov * 230.0f);
-        return Color(r, g, b, a);
-    }
-
-    private float pointToSegmentDist(
-        float px, float py,
-        float ax, float ay,
-        float bx, float by
-    ) {
-        float vx = bx - ax;
-        float vy = by - ay;
-        float wx = px - ax;
-        float wy = py - ay;
-
-        float lenSq = vx * vx + vy * vy;
-        if (lenSq <= 0.00001f) {
-            return sqrt(wx * wx + wy * wy);
-        }
-
-        float proj = (wx * vx + wy * vy) / lenSq;
-        proj = max(0.0f, min(1.0f, proj));
-
-        float closestX = ax + proj * vx;
-        float closestY = ay + proj * vy;
-        float dx = px - closestX;
-        float dy = py - closestY;
-        return sqrt(dx * dx + dy * dy);
-    }
-
-    private void registerCurve(
-        ref CellInfo[long] cells,
-        float p0x, float p0y,
-        float p3x, float p3y,
-        float arch,
-        float spreadOffset,
-        int curveIdx
-    ) {
-        float spanX = p3x - p0x;
-        float spanY = p3y - p0y;
-        float dist = sqrt(spanX * spanX + spanY * spanY);
-
-        float p1x = p0x + spanX * 0.25f + arch * 0.35f;
-        float p1y = p0y - arch + spreadOffset;
-
-        float p2x = p0x + spanX * 0.85f;
-        float p2y = p0y + spanY + arch * 0.75f - spreadOffset * 0.8f;
-
-        int samples = max(20, cast(int)(dist / cast(float) this.step) * 3);
-
-        float[] curveX = new float[samples + 1];
-        float[] curveY = new float[samples + 1];
-
-        for (int i = 0; i <= samples; i++) {
-            float t = cast(float) i / cast(float) samples;
-            float inv = 1.0f - t;
-            float inv2 = inv * inv;
-            float t2 = t * t;
-
-            curveX[i] = inv2 * inv * p0x
-                      + 3.0f * inv2 * t * p1x
-                      + 3.0f * inv * t2 * p2x
-                      + t2 * t * p3x;
-
-            curveY[i] = inv2 * inv * p0y
-                      + 3.0f * inv2 * t * p1y
-                      + 3.0f * inv * t2 * p2y
-                      + t2 * t * p3y;
-        }
-
-        float maxReach = cast(float) this.step * 1.45f;
-        float halfStep = cast(float) this.step * 0.5f;
-
-        for (int i = 0; i <= samples; i++) {
-            float t = cast(float) i / cast(float) samples;
-            float bx = curveX[i];
-            float by = curveY[i];
-
-            int centerGx = cast(int)(bx / cast(float) this.step) * this.step;
-            int centerGy = cast(int)(by / cast(float) this.step) * this.step;
-
-            for (int dy = -1; dy <= 1; dy++) {
-                for (int dx = -1; dx <= 1; dx++) {
-                    int gx = centerGx + dx * this.step;
-                    int gy = centerGy + dy * this.step;
-
-                    float cellCenterX = cast(float) gx + halfStep;
-                    float cellCenterY = cast(float) gy + halfStep;
-
-                    float minDist = maxReach;
-                    int segStart = max(0, i - 3);
-                    int segEnd = min(samples - 1, i + 3);
-
-                    for (int s = segStart; s <= segEnd; s++) {
-                        float d = pointToSegmentDist(
-                            cellCenterX, cellCenterY,
-                            curveX[s], curveY[s],
-                            curveX[s + 1], curveY[s + 1]
-                        );
-                        if (d < minDist) {
-                            minDist = d;
-                        }
-                    }
-
-                    if (minDist >= maxReach) {
-                        continue;
-                    }
-
-                    float coverage = 1.0f - (minDist / maxReach);
-                    bool isTip = (i == samples && dx == 0 && dy == 0);
-
-                    long key = (cast(long) gx << 32) ^ (cast(long)(cast(uint) gy));
-                    if (auto existing = key in cells) {
-                        if (coverage > existing.coverage) {
-                            existing.coverage = coverage;
-                            existing.t = t;
-                            existing.curveIdx = curveIdx;
-                            existing.isTip = existing.isTip || isTip;
-                        }
-                    } else {
-                        cells[key] = CellInfo(gx, gy, t, coverage, curveIdx, isTip);
-                    }
+    override View content() {
+        return new View(
+            new SideBar((string selected) {
+                if (this.inspectorRef !is null) {
+                    this.inspectorRef.showItem(selected);
                 }
-            }
-        }
+            }),
+            new InspectorPanel().setReference(this.inspectorRef)
+        )
+        .percentSize(100, 100)
+        .flexDirection(FLEX_DIRECTION.ROW);
+    }
+}
+```
+
+### 3. Passing Functions to `eachFrame`, `eachEvent`, and `eachMotionEvent`
+Any `View` can attach inline delegates that receive `(..., This view)`:
+
+```d
+auto customView = new View()
+    .size(180, 60)
+    .eachFrame((SDL_Renderer* renderer, View self) {
+        // Custom per-frame SDL drawing using self.beginX, self.beginY, self.computedWidth, self.computedHeight
+    })
+    .eachEvent((SDL_Event event, View self) {
+        // Custom SDL event handling
+    })
+    .eachMotionEvent((SDL_Event event, View self) {
+        // Custom pointer motion handling
+    });
+```
+
+---
+
+## Using `GestureDetector` & Inheriting / Overriding Events
+
+`GestureDetector` handles hit-testing, hover state, press/release state, hold state, and touch/mouse events. You can use it **directly** with fluent callbacks or **subclass (`inheritance`) it** and `override` its virtual event methods.
+
+### 1. Direct `GestureDetector` Example
+
+```d
+auto directDetector = new GestureDetector(
+    new Label("Direct GestureDetector", textColor: Color(255, 255, 255, 255), centered: true)
+        .percentSize(100, 100)
+)
+.size(240, 56)
+.borderRadius(10)
+.backgroundColor(Color(30, 70, 100, 255))
+.canInteract({
+    return true; // Return false to lock interaction and reset state
+})
+.onHoverIn((SDL_Event event, GestureDetector gd) {
+    gd.backgroundColor(Color(45, 105, 150, 255));
+    gd.transformY(-2.0f);
+    gd.markSelfLayoutDirty();
+})
+.onHoverOut((SDL_Event event, GestureDetector gd) {
+    gd.backgroundColor(Color(30, 70, 100, 255));
+    gd.transformY(0.0f);
+    gd.markSelfLayoutDirty();
+})
+.onHover((SDL_Event event, GestureDetector gd) {
+    // Runs continuously while pointer is inside bounds
+})
+.onPressIn((SDL_Event event, GestureDetector gd) {
+    gd.backgroundColor(Color(56, 189, 248, 255));
+    gd.markSelfLayoutDirty();
+})
+.onHold((SDL_Event event, GestureDetector gd) {
+    // Runs while held down
+})
+.onRelease((SDL_Event event, GestureDetector gd) {
+    gd.backgroundColor(Color(52, 211, 153, 255));
+    gd.markSelfLayoutDirty();
+});
+```
+
+### 2. Inheriting from `GestureDetector` & Overriding Event Methods
+When you subclass `GestureDetector`, you can `override` `onHoverIn`, `onHoverOut`, `onHover`, `onPressIn`, `onHold`, and `onRelease` directly inside your class—and still invoke external delegates or child updates cleanly:
+
+```d
+class AnimatedCardButton : GestureDetector {
+    protected Label titleLabel;
+    protected void delegate() onActivated;
+
+    public this(string title, void delegate() onActivated = null) {
+        this.onActivated = onActivated;
+        this.titleLabel = new Label(title, textColor: Color(255, 255, 255, 255), centered: true)
+            .percentSize(100, 100);
+
+        super(this.titleLabel);
+
+        this
+            .size(240, 54)
+            .borderRadius(10)
+            .backgroundColor(Color(30, 41, 59, 255));
     }
 
-    private void rebuildCurvesToMouse() {
-        this.setChildren();
-
-        float p0x = 50.0f;
-        float p0y = 180.0f;
-
-        float p3x = max(p0x, this.mouseX);
-        float p3y = max(p0y, this.mouseY);
-
-        float spanX = p3x - p0x;
-        float spanY = p3y - p0y;
-        float dist = sqrt(spanX * spanX + spanY * spanY);
-        float baseArch = dist * 0.48f;
-
-        CellInfo[long] cells;
-
-        int n = max(1, this.curveCount);
-        for (int c = 0; c < n; c++) {
-            float norm = (n > 1) ? (cast(float) c / cast(float)(n - 1)) : 0.5f;
-            float centered = (norm - 0.5f) * 2.0f; // -1.0 .. +1.0
-            float spreadOffset = centered * min(140.0f, dist * 0.25f);
-            float curveArch = baseArch * (0.8f + 0.35f * norm);
-
-            registerCurve(cells, p0x, p0y, p3x, p3y, curveArch, spreadOffset, c);
-        }
-
-        foreach (_, info; cells) {
-            int size = info.isTip ? 20 : this.step;
-            Color col = curveColor(info.t, info.coverage, info.curveIdx, info.isTip);
-            this.addChild(new CurveCell(info.gx, info.gy, size, col, info.isTip ? 8 : 5));
-        }
+    override public void onHoverIn(SDL_Event event) {
+        this.backgroundColor(Color(51, 65, 85, 255));
+        this.titleLabel.transformX(6.0f);
+        this.markSelfLayoutDirty();
     }
 
-    override void eachEvent(SDL_Event event) {
-        switch (event.type) {
-            case SDL_EVENT_MOUSE_MOTION:
-                this.mouseX = event.motion.x;
-                this.mouseY = event.motion.y;
-                this.setState(() {
-                    this.rebuildCurvesToMouse();
-                });
-                break;
-            default:
-                break;
+    override public void onHoverOut(SDL_Event event) {
+        this.backgroundColor(Color(30, 41, 59, 255));
+        this.titleLabel.transformX(0.0f);
+        this.markSelfLayoutDirty();
+    }
+
+    override public void onHover(SDL_Event event) {
+        // Optional per-hover motion hook
+    }
+
+    override public void onPressIn(SDL_Event event) {
+        this.backgroundColor(Color(56, 189, 248, 255));
+        this.titleLabel.textColor = Color(15, 23, 42, 255);
+        this.markSelfLayoutDirty();
+    }
+
+    override public void onHold(SDL_Event event) {
+        // Optional hold hook while pressed/dragging
+    }
+
+    override public void onRelease(SDL_Event event) {
+        this.backgroundColor(Color(52, 211, 153, 255));
+        this.titleLabel.textColor = Color(15, 23, 42, 255);
+        this.markSelfLayoutDirty();
+
+        if (this.onActivated !is null) {
+            this.onActivated();
         }
     }
 }
+```
+
+---
+
+## Hidden & Subtle Features Under the Hood
+
+1. **Self-Typing Fluent Methods (`this This`)**:
+   Most style and event chaining methods use D's `this This` template parameter so chaining on a subclass (like `GestureDetector` or a custom `View`) preserves its concrete type instead of degrading to `View` or `StyleBuilder`.
+2. **Two Distinct Dirty-Flag Paths (`markSelfLayoutDirty` vs. `markLayoutDirty`)**:
+   * `markSelfLayoutDirty()` sets `_layoutDirty = true` on `this` and propagates `_subtreeLayoutDirty = true` up ancestors—ideal when updating text, color, or transforms without forcing parent layout re-evaluation.
+   * `markLayoutDirty(checkParentImpact = true)` can walk up to parents when a parent's size is auto (`NaN`) or uses non-default alignment/wrapping.
+3. **`float.nan` Means Auto / Unset; `-1` Means Unset Minimum**:
+   In `Frame`, `width`, `height`, `widthPercent`, `heightPercent`, and `Flex.basis` default to `float.nan`. `hasWidthPercent()` / `hasHeightPercent()` check `widthPercent == widthPercent` (`NaN != NaN`). Meanwhile, `minimumWidth` and `minimumHeight` default to `-1` when disabled.
+4. **Built-In Touch / Finger Tracking**:
+   `GestureDetector` tracks `SDL_EVENT_FINGER_DOWN`, `SDL_EVENT_FINGER_MOTION`, and `SDL_EVENT_FINGER_UP` using `activeFingerId` and `hasActiveTouch`, mapping normalized touch coordinates through `touchToScreenX` and `touchToScreenY`.
+5. **Padding-Aware Hit Testing**:
+   `GestureDetector.hitTest(x, y)` tests against the padded inner box (`beginX + transformX + padding.left` through `innerW` / `innerH`) and returns `false` if `innerW <= 0` or `innerH <= 0`.
+6. **Polygon Rounded Corners via `SDL_RenderGeometry`**:
+   When `borderRadius > 0`, `Renderer.renderStyle` constructs a triangle fan with `10` segments per corner (`4 * (10 + 1)` perimeter vertices) and draws it with `SDL_BLENDMODE_BLEND`.
+7. **Reusable C-String Buffer & Scale Compensation in `Renderer.drawText`**:
+   `Renderer.drawText` reuses a private static `char[] s_textBuf` buffer for null-terminated `SDL_RenderDebugText` calls, divides `x` and `y` by `scale` while `SDL_SetRenderScale(renderer, scale, scale)` is active, and restores scale to `1.0f` afterward.
+8. **Multi-Line `Label` Measurement & `Slider` Step Clamping**:
+   * `Label.measureLayout()` splits lines on `\n`, using an `8.0f * scale` character size and `2.0f * scale` line gap when `lineCount > 1`.
+   * `Slider` extends `GestureDetector`, responds to `onPressIn` and `onHold`, clamps within `[rangeBegin, rangeEnd]`, snaps using `stepSize` and `round`, moves `notchReference.transformX(this.value)`, and calls `onChange(this.value)` (guard `onChange !is null` if passing `null`).
+9. **Default `Color.alpha` Is `0` (Transparent)**:
+   `Color` defaults to `red = 255, green = 255, blue = 255, alpha = 0`. Always specify `alpha: 255` (or a 4-argument `Color(r, g, b, a)`) for visible fills and text.
+
+---
+
+## Complete Examples for Every Feature
+
+### 1. Minimal Application
+```d
+import braceui;
 
 void main() {
-    Viewport()
-        .setTitle("BraceUI")
-        .setWindowSize(800, 600)
-        .setContent(new ContentView())
-        .openWindow();
+    auto root = new View(
+        new Label("Hello, BraceUI!", textColor: Color(248, 250, 252, 255), scale: 2.0f, centered: true)
+            .percentSize(100, 100)
+    )
+    .percentSize(100, 100)
+    .justifyContent(JUSTIFY_CONTENT.CENTER)
+    .alignItems(ALIGN_ITEMS.CENTER);
+
+    new BraceApplication(root)
+        .title("BraceUI Minimal App")
+        .size(800, 600)
+        .backgroundColor(Color(15, 23, 42, 255))
+        .runApplication();
 }
+```
+
+### 2. `Label` (Single-Line, Multi-Line & Centered)
+```d
+auto multiLineLabel = new Label(
+    "Line 1: Flexbox Ready\nLine 2: SDL3 Debug Text",
+    textColor: Color(56, 189, 248, 255),
+    scale: 1.4f,
+    centered: true
+)
+.width(320)
+.padding(12)
+.borderRadius(8)
+.backgroundColor(Color(30, 41, 59, 255));
+```
+
+### 3. `Slider` (Stepped Range & `onChange`)
+```d
+auto volumeSlider = new Slider(
+    value: 40.0f,
+    maxValue: 100.0f,
+    minValue: 0.0f,
+    rangeBegin: 0.0f,
+    rangeEnd: 100.0f,
+    stepSize: 5.0f,
+    onChange: (float newValue) {
+        // React to stepped slider value `newValue`
+    }
+);
+```
+
+### 4. Flexbox Layout (`ROW`, `COLUMN`, `flexGrow`, `gap`, `padding`, `margin`)
+```d
+auto dashboardLayout = new View(
+    new View()
+        .width(220)
+        .heightPercent(100)
+        .padding(12)
+        .borderRadius(12)
+        .backgroundColor(Color(30, 41, 59, 255)),
+    new View(
+        new View()
+            .height(64)
+            .borderRadius(12)
+            .backgroundColor(Color(30, 41, 59, 255)),
+        new View()
+            .flexGrow(1.0f)
+            .widthPercent(100)
+            .borderRadius(12)
+            .backgroundColor(Color(51, 65, 85, 255))
+    )
+    .flexGrow(1.0f)
+    .heightPercent(100)
+    .gap(12)
+)
+.percentSize(100, 100)
+.flexDirection(FLEX_DIRECTION.ROW)
+.gap(12)
+.padding(12)
+.backgroundColor(Color(15, 23, 42, 255));
+```
+
+### 5. Custom SDL Drawing via `eachFrame`
+```d
+auto progressBar = new View()
+    .size(260, 24)
+    .borderRadius(6)
+    .backgroundColor(Color(30, 41, 59, 255))
+    .eachFrame((SDL_Renderer* renderer, View self) {
+        float progress = 0.65f;
+        float pad = 3.0f;
+        float innerW = (self.computedWidth > pad * 2) ? (self.computedWidth - pad * 2) : 0.0f;
+        float innerH = (self.computedHeight > pad * 2) ? (self.computedHeight - pad * 2) : 0.0f;
+
+        SDL_FRect fill = {
+            self.beginX + self.transformX + pad,
+            self.beginY + self.transformY + pad,
+            innerW * progress,
+            innerH
+        };
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(renderer, 52, 211, 153, 255);
+        SDL_RenderFillRect(renderer, &fill);
+    });
 ```
