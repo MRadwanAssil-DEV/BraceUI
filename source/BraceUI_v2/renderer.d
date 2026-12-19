@@ -4,6 +4,45 @@ import std.math : cos, sin, PI;
 import style;
 
 public class Renderer {
+    public static void drawCenteredText(
+        SDL_Renderer* renderer,
+        const(char)[] text,
+        float boxX,
+        float boxY,
+        float boxW,
+        float boxH,
+        Color color,
+        float scale = 1.0f
+    ) {
+        immutable float textW = cast(float) text.length * 8.0f * scale;
+        immutable float textH = 8.0f * scale;
+        immutable float tx = boxX + (boxW - textW) * 0.5f;
+        immutable float ty = boxY + (boxH - textH) * 0.5f;
+        Renderer.drawText(renderer, text, tx, ty, color, scale);
+    }
+
+    public static void drawText(
+        SDL_Renderer* renderer,
+        const(char)[] text,
+        float x,
+        float y,
+        Color color,
+        float scale = 1.0f
+    ) {
+        if (renderer is null || text.length == 0 || color.alpha == 0) return;
+
+        char[256] buf = void;
+        size_t len = min(text.length, buf.length - 1);
+        buf[0 .. len] = text[0 .. len];
+        buf[len] = '\0';
+
+        SDL_SetRenderScale(renderer, scale, scale);
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(renderer, color.red, color.green, color.blue, color.alpha);
+        SDL_RenderDebugText(renderer, x / scale, y / scale, buf.ptr);
+        SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+    }
+
     public static void renderStyle(SDL_Renderer* renderer, ref const Style style, ref const LayoutFrame layout) {
         if (renderer is null || style.backgroundColor.alpha == 0) return;
         if (layout.width <= 0 || layout.height <= 0) return;

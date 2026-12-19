@@ -7,3 +7,6 @@ public import view;
 public import viewport;
 public import window_properties;
 public import bindbc.sdl;
+public import bottom_sheet;
+public import button;
+public import label;
