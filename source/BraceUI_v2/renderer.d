@@ -21,6 +21,8 @@ public class Renderer {
         Renderer.drawText(renderer, text, tx, ty, color, scale);
     }
 
+    private static char[] s_textBuf;
+
     public static void drawText(
         SDL_Renderer* renderer,
         const(char)[] text,
@@ -31,14 +33,17 @@ public class Renderer {
     ) {
         if (renderer is null || text.length == 0 || color.alpha == 0 || scale <= 0.0f) return;
 
-        char[] buf = new char[text.length + 1];
-        buf[0 .. text.length] = text[0 .. text.length];
-        buf[text.length] = '\0';
+        immutable size_t needed = text.length + 1;
+        if (s_textBuf.length < needed) {
+            s_textBuf.length = needed;
+        }
+        s_textBuf[0 .. text.length] = text[0 .. text.length];
+        s_textBuf[text.length] = '\0';
 
         SDL_SetRenderScale(renderer, scale, scale);
         SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(renderer, color.red, color.green, color.blue, color.alpha);
-        SDL_RenderDebugText(renderer, x / scale, y / scale, buf.ptr);
+        SDL_RenderDebugText(renderer, x / scale, y / scale, s_textBuf.ptr);
         SDL_SetRenderScale(renderer, 1.0f, 1.0f);
     }
 

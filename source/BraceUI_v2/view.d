@@ -249,20 +249,26 @@ public class View : StyleBuilder {
                 mainCursor = freeMainSpace * 0.5f;
                 break;
             case JUSTIFY_CONTENT.SPACE_BETWEEN:
-                mainCursor = 0.0f;
-                if (activeCount > 1) {
+                if (activeCount <= 1) {
+                    mainCursor = freeMainSpace * 0.5f;
+                } else {
+                    mainCursor = 0.0f;
                     effectiveGap = gapMain + (freeMainSpace / cast(float)(activeCount - 1));
                 }
                 break;
             case JUSTIFY_CONTENT.SPACE_AROUND:
-                if (activeCount > 0) {
+                if (activeCount == 1) {
+                    mainCursor = freeMainSpace * 0.5f;
+                } else if (activeCount > 1) {
                     extraSpacing = freeMainSpace / cast(float)activeCount;
                     mainCursor = extraSpacing * 0.5f;
                     effectiveGap = gapMain + extraSpacing;
                 }
                 break;
             case JUSTIFY_CONTENT.SPACE_EVENLY:
-                if (activeCount > 0) {
+                if (activeCount == 1) {
+                    mainCursor = freeMainSpace * 0.5f;
+                } else if (activeCount > 1) {
                     extraSpacing = freeMainSpace / cast(float)(activeCount + 1);
                     mainCursor = extraSpacing;
                     effectiveGap = gapMain + extraSpacing;

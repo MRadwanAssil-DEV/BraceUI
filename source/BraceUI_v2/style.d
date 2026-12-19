@@ -88,7 +88,7 @@ public struct Style {
     Color backgroundColor;
     Frame frame;
     Transform transform;
-    FLEX_DIRECTION flexDirection = FLEX_DIRECTION.ROW;
+    FLEX_DIRECTION flexDirection = FLEX_DIRECTION.COLUMN;
     JUSTIFY_CONTENT justifyContent = JUSTIFY_CONTENT.FLEX_START;
     ALIGN_ITEMS alignItems = ALIGN_ITEMS.STRETCH;
     ALIGN_CONTENT alignContent = ALIGN_CONTENT.FLEX_START;
