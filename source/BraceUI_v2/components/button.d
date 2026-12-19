@@ -1,3 +1,5 @@
+module button;
+
 import view;
 import style;
 import bindbc.sdl;
@@ -17,6 +19,7 @@ class Button : View {
     private bool hovered = false;
     private bool pressed = false;
     private bool runnedHoverInAction = false;
+    private bool isHolding = false;
 
     public this(View[] children...) {
         super(children);
@@ -33,7 +36,7 @@ class Button : View {
 
     public Button onPressIn(this This)(void delegate(SDL_Event event, This button) callback) {
         auto self = cast(This) this;
-        this.onPressInCallback = () { callback(self); };
+        this.onPressInCallback = (SDL_Event event) { callback(event, self); };
         return this;
     }
 
@@ -43,7 +46,7 @@ class Button : View {
 
     public Button onRelease(this This)(void delegate(SDL_Event event, This button) callback) {
         auto self = cast(This) this;
-        this.onReleaseCallback = () { callback(self); };
+        this.onReleaseCallback = (SDL_Event event) { callback(event, self); };
         return this;
     }
 
@@ -53,7 +56,7 @@ class Button : View {
 
     public Button onHover(this This)(void delegate(SDL_Event event, This button) callback) {
         auto self = cast(This) this;
-        this.onHoverCallback = () { callback(self); };
+        this.onHoverCallback = (SDL_Event event) { callback(event, self); };
         return this;
     }
 
@@ -63,7 +66,7 @@ class Button : View {
 
     public Button onHoverIn(this This)(void delegate(SDL_Event event, This button) callback) {
         auto self = cast(This) this;
-        this.onHoverInCallback = () { callback(self); };
+        this.onHoverInCallback = (SDL_Event event) { callback(event, self); };
         return this;
     }
 
@@ -73,7 +76,7 @@ class Button : View {
 
     public Button onHoverOut(this This)(void delegate(SDL_Event event, This button) callback) {
         auto self = cast(This) this;
-        this.onHoverOutCallback = () { callback(self); };
+        this.onHoverOutCallback = (SDL_Event event) { callback(event, self); };
         return this;
     }
 
@@ -83,11 +86,9 @@ class Button : View {
 
     public Button onHold(this This)(void delegate(SDL_Event event, This button) callback) {
         auto self = cast(This) this;
-        this.onHoldCallback = () { callback(self); };
+        this.onHoldCallback = (SDL_Event event) { callback(event, self); };
         return this;
     }
-
-
 
     public void runOnPressInAction(SDL_Event event) {
         this.onPressIn(event);
@@ -131,7 +132,6 @@ class Button : View {
         }
     }
 
-
     private bool hitTest(float x, float y) const {
         immutable float bx = this.beginX + this.transformX;
         immutable float by = this.beginY + this.transformY;
@@ -147,6 +147,11 @@ class Button : View {
         if (!interactionAllowed()) {
             hovered = false;
             pressed = false;
+            isHolding = false;
+            return;
+        }
+
+        if (event.type != SDL_EVENT_MOUSE_MOTION) {
             return;
         }
 
@@ -158,18 +163,34 @@ class Button : View {
                 runOnHoverOutAction(event);
             }
             this.runnedHoverInAction = false;
-            return;
-        }
-
-        if (hovered) {
+        } else {
             this.runOnHoverAction(event);
             if (!this.runnedHoverInAction) {
                 runOnHoverInAction(event);
                 this.runnedHoverInAction = true;
             }
-            if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
-                runOnHoldAction(event);
+        }
+
+        if (isHolding) {
+            runOnHoldAction(event);
+        }
+    }
+
+    override public void eachFrame(SDL_Renderer* renderer) {
+        if (!interactionAllowed()) {
+            this.hovered = false;
+            this.pressed = false;
+            this.isHolding = false;
+            return;
+        }
+
+        if (SDL_GetMouseState(null, null) & SDL_BUTTON_LMASK) {
+            if (this.hovered && !this.isHolding) {
+                this.isHolding = true;
             }
+        } else {
+            this.isHolding = false;
+            this.pressed = false;
         }
     }
 
@@ -177,16 +198,23 @@ class Button : View {
         if (!interactionAllowed()) {
             this.hovered = false;
             this.pressed = false;
+            this.isHolding = false;
             return;
         }
 
-        if (!hovered) return;
-
         if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
-            this.pressed = true;
-            runOnPressInAction(event);
+            if (hovered) {
+                this.pressed = true;
+                this.isHolding = true;
+                runOnPressInAction(event);
+            }
         } else if (event.type == SDL_EVENT_MOUSE_BUTTON_UP) {
-            runOnReleaseAction(event);
+            immutable bool wasPressed = this.pressed;
+            this.pressed = false;
+            this.isHolding = false;
+            if (hovered && wasPressed) {
+                runOnReleaseAction(event);
+            }
         }
     }
 }

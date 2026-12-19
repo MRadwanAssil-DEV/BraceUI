@@ -10,3 +10,4 @@ public import bindbc.sdl;
 public import bottom_sheet;
 public import button;
 public import label;
+public import slider;
