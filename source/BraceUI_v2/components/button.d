@@ -5,11 +5,14 @@ import bindbc.sdl;
 class Button : View {
     public bool delegate() canInteractCallback;
 
-    public void delegate() onHoverInCallback;
-    public void delegate() onHoverOutCallback;
+    public void delegate(SDL_Event event) onHoverCallback;
+    public void delegate(SDL_Event event) onHoverInCallback;
+    public void delegate(SDL_Event event) onHoverOutCallback;
 
-    public void delegate() onPressInCallback;
-    public void delegate() onReleaseCallback;
+    public void delegate(SDL_Event event) onPressInCallback;
+    public void delegate(SDL_Event event) onReleaseCallback;
+
+    public void delegate(SDL_Event event) onHoldCallback;
 
     private bool hovered = false;
     private bool pressed = false;
@@ -24,72 +27,107 @@ class Button : View {
         return this;
     }
 
-    public void onPressIn() {
+    public void onPressIn(SDL_Event event) {
         return;
     }
 
-    public Button onPressIn(this This)(void delegate(This button) callback) {
+    public Button onPressIn(this This)(void delegate(SDL_Event event, This button) callback) {
         auto self = cast(This) this;
         this.onPressInCallback = () { callback(self); };
         return this;
     }
 
-    public void onRelease() {
+    public void onRelease(SDL_Event event) {
         return;
     }
 
-    public Button onRelease(this This)(void delegate(This button) callback) {
+    public Button onRelease(this This)(void delegate(SDL_Event event, This button) callback) {
         auto self = cast(This) this;
         this.onReleaseCallback = () { callback(self); };
         return this;
     }
 
-    public void onHoverIn() {
+    public void onHover(SDL_Event event) {
         return;
     }
 
-    public Button onHoverIn(this This)(void delegate(This button) callback) {
+    public Button onHover(this This)(void delegate(SDL_Event event, This button) callback) {
+        auto self = cast(This) this;
+        this.onHoverCallback = () { callback(self); };
+        return this;
+    }
+
+    public void onHoverIn(SDL_Event event) {
+        return;
+    }
+
+    public Button onHoverIn(this This)(void delegate(SDL_Event event, This button) callback) {
         auto self = cast(This) this;
         this.onHoverInCallback = () { callback(self); };
         return this;
     }
 
-    public void onHoverOut() {
+    public void onHoverOut(SDL_Event event) {
         return;
     }
 
-    public Button onHoverOut(this This)(void delegate(This button) callback) {
+    public Button onHoverOut(this This)(void delegate(SDL_Event event, This button) callback) {
         auto self = cast(This) this;
         this.onHoverOutCallback = () { callback(self); };
         return this;
     }
 
+    public void onHold(SDL_Event event) {
+        return;
+    }
 
-    public void runOnPressInAction() {
-        this.onPressIn();
+    public Button onHold(this This)(void delegate(SDL_Event event, This button) callback) {
+        auto self = cast(This) this;
+        this.onHoldCallback = () { callback(self); };
+        return this;
+    }
+
+
+
+    public void runOnPressInAction(SDL_Event event) {
+        this.onPressIn(event);
         if (this.onPressInCallback !is null) {
-            this.onPressInCallback();
+            this.onPressInCallback(event);
         }
     }
 
-    public void runOnReleaseAction() {
-        this.onRelease();
+    public void runOnReleaseAction(SDL_Event event) {
+        this.onRelease(event);
         if (this.onReleaseCallback !is null) {
-            this.onReleaseCallback();
+            this.onReleaseCallback(event);
         }
     }
 
-    public void runOnHoverInAction() {
-        this.onHoverIn();
+    public void runOnHoverInAction(SDL_Event event) {
+        this.onHoverIn(event);
         if (this.onHoverInCallback !is null) {
-            this.onHoverInCallback();
+            this.onHoverInCallback(event);
         }
     }
 
-    public void runOnHoverOutAction() {
-        this.onHoverOut();
+    public void runOnHoverOutAction(SDL_Event event) {
+        this.onHoverOut(event);
         if (this.onHoverOutCallback !is null) {
-            this.onHoverOutCallback();
+            this.onHoverOutCallback(event);
+        }
+    }
+
+    public void runOnHoldAction(SDL_Event event) {
+        this.onHold(event);
+        if (this.onHoldCallback !is null) {
+            this.onHoldCallback(event);
+        }
+    }
+
+    public void runOnHoverAction(SDL_Event event) {
+        this.onHover(event);
+        if (this.onHoverCallback !is null) {
+            this.onHoverCallback(event);
         }
     }
 
@@ -117,16 +155,20 @@ class Button : View {
         if (!hovered) {
             pressed = false;
             if (this.runnedHoverInAction) {
-                runOnHoverOutAction();
+                runOnHoverOutAction(event);
             }
             this.runnedHoverInAction = false;
             return;
         }
 
         if (hovered) {
+            this.runOnHoverAction(event);
             if (!this.runnedHoverInAction) {
-                runOnHoverInAction();
+                runOnHoverInAction(event);
                 this.runnedHoverInAction = true;
+            }
+            if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+                runOnHoldAction(event);
             }
         }
     }
@@ -142,9 +184,9 @@ class Button : View {
 
         if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
             this.pressed = true;
-            runOnPressInAction();
+            runOnPressInAction(event);
         } else if (event.type == SDL_EVENT_MOUSE_BUTTON_UP) {
-            runOnReleaseAction();
+            runOnReleaseAction(event);
         }
     }
 }
