@@ -156,6 +156,60 @@ public abstract class StyleBuilder {
     }
     //--transform--//
 
+    //--flex--//
+    public @property Flex flex() const {
+        return this.style.flex;
+    }
+
+    public @property float flexGrow() const {
+        return this.style.flex.grow;
+    }
+
+    public @property float flexShrink() const {
+        return this.style.flex.shrink;
+    }
+
+    public @property float flexBasis() const {
+        return this.style.flex.basis;
+    }
+
+    public @property FLEX_WRAP flexWrap() const {
+        return this.style.flex.wrap;
+    }
+
+    public @property This flex(this This)(Flex value) {
+        this.style.flex = value;
+        return cast(This) this;
+    }
+
+    public This flex(this This)(float grow, float shrink = 1.0f, float basis = float.nan) {
+        this.style.flex.grow = grow;
+        this.style.flex.shrink = shrink;
+        this.style.flex.basis = basis;
+        return cast(This) this;
+    }
+
+    public @property This flexGrow(this This)(float value) {
+        this.style.flex.grow = value;
+        return cast(This) this;
+    }
+
+    public @property This flexShrink(this This)(float value) {
+        this.style.flex.shrink = value;
+        return cast(This) this;
+    }
+
+    public @property This flexBasis(this This)(float value) {
+        this.style.flex.basis = value;
+        return cast(This) this;
+    }
+
+    public @property This flexWrap(this This)(FLEX_WRAP value) {
+        this.style.flex.wrap = value;
+        return cast(This) this;
+    }
+    //--flex--//
+
     //--flexDirection--//
     public @property FLEX_DIRECTION flexDirection() const {
         return this.style.flexDirection;

@@ -3,6 +3,12 @@ enum FLEX_DIRECTION {
     COLUMN
 }
 
+enum FLEX_WRAP {
+    NO_WRAP,
+    WRAP,
+    WRAP_REVERSE
+}
+
 enum JUSTIFY_CONTENT {
     FLEX_START,
     FLEX_END,
@@ -84,10 +90,18 @@ public struct Gap {
     float column = 0;
 }
 
+public struct Flex {
+    float grow = 0.0f;
+    float shrink = 1.0f;
+    float basis = float.nan;
+    FLEX_WRAP wrap = FLEX_WRAP.NO_WRAP;
+}
+
 public struct Style {
     Color backgroundColor;
     Frame frame;
     Transform transform;
+    Flex flex;
     FLEX_DIRECTION flexDirection = FLEX_DIRECTION.COLUMN;
     JUSTIFY_CONTENT justifyContent = JUSTIFY_CONTENT.FLEX_START;
     ALIGN_ITEMS alignItems = ALIGN_ITEMS.STRETCH;

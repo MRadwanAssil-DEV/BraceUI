@@ -1,25 +1,21 @@
 import braceui;
-import std.conv : to;
 
 class ContentView : View {
-    protected float sliderValue = 0;
-    private Label valueLabel;
-
     override View content() {
         return new View(
-            new Slider(this.sliderValue, stepSize: 10, onChange: (float value) {
-                this.sliderValue = value;
-                this.valueLabel.text = to!string(value);
-            }),
-            new Label(to!string(this.sliderValue))
-                .setReference(this.valueLabel)
-        );
+            new View()
+                .size(20, 20)
+                .backgroundColor(Color(255, 0, 0, 255))
+        )
+        .flexGrow(1.0f)
+        .flexDirection(FLEX_DIRECTION.COLUMN)
+        .justifyContent(JUSTIFY_CONTENT.CENTER)
+        .alignItems(ALIGN_ITEMS.CENTER)
+        .backgroundColor(Color(40, 40, 40, 255));
     }
 }
 
 void main() {
-    new BraceApplication(new ContentView())
-        .size(600, 800)
-        .backgroundColor(Color(alpha: 255))
+    new BraceApplication(new ContentView().flexGrow(1.0f))
         .runApplication();
 }

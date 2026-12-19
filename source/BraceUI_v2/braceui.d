@@ -8,6 +8,6 @@ public import viewport;
 public import window_properties;
 public import bindbc.sdl;
 public import bottom_sheet;
-public import button;
+public import gesture_detector;
 public import label;
 public import slider;

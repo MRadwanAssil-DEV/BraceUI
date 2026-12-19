@@ -1,11 +1,11 @@
 import std.algorithm.comparison : clamp;
 import std.math : round;
-import button;
+import gesture_detector;
 import view;
 import bindbc.sdl;
 import style;
 
-class Slider : Button {
+class Slider : GestureDetector {
     public float value;
     public float maxValue;
     public float minValue = 0;
