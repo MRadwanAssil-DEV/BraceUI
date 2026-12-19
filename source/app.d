@@ -1,58 +1,25 @@
 import braceui;
 
-class TopAppBar : View {
-    protected string title;
-
-    public this(string title) {
-        this.title = title;
-        super();
+class Slider : Button {
+    override void onPressIn() {
+        
     }
-
+    
     override View content() {
-        return new View(
-            new Label(this.title, textColor: Color(alpha: 255), scale: 2),
-            new Button()
-                .size(60, 30)
-                .backgroundColor(Color(225, 69, 41, 255))
-                .borderRadius(8)
-                .onHoverIn((Button button) {
-                    button.transformY(-3);
-                    button.calculateLayout();
-                })
-                .onHoverOut((Button button) {
-                    button.transformY(0);
-                    button.calculateLayout();
-                })
-                .onPressIn((Button button) {
-                    button.transformY(0);
-                    button.calculateLayout();
-                })
-                .onRelease((Button button) {
-                    button.transformY(-3);
-                    button.calculateLayout();
-                })
-        )
-        .size(380, 64)
-        .backgroundColor(Color(255, 99, 71, 255))
-        .alignItems(ALIGN_ITEMS.CENTER)
-        .justifyContent(JUSTIFY_CONTENT.SPACE_BETWEEN)
-        .flexDirection(FLEX_DIRECTION.ROW)
-        .paddingHorizontal(24);
+        return new Button()
+            .backgroundColor(Color(255, 0, 0, 255));
     }
 }
 
 class ContentView : View {
     override View content() {
-        return new View(
-            new TopAppBar("BraceUI"),
-        )
-        .size(380, 800);
+        return new View();
     }
 }
 
 void main() {
-    new BraceApplication(new ContentView)
-        .backgroundColor(Color(255, 255, 255, 255))
-        .size(380, 800)
+    new BraceApplication()
+        .size(600, 800)
+        .backgroundColor(Color(0, 0, 0, 255))
         .runApplication();
 }
