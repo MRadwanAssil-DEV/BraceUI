@@ -29,12 +29,11 @@ public class Renderer {
         Color color,
         float scale = 1.0f
     ) {
-        if (renderer is null || text.length == 0 || color.alpha == 0) return;
+        if (renderer is null || text.length == 0 || color.alpha == 0 || scale <= 0.0f) return;
 
-        char[256] buf = void;
-        size_t len = min(text.length, buf.length - 1);
-        buf[0 .. len] = text[0 .. len];
-        buf[len] = '\0';
+        char[] buf = new char[text.length + 1];
+        buf[0 .. text.length] = text[0 .. text.length];
+        buf[text.length] = '\0';
 
         SDL_SetRenderScale(renderer, scale, scale);
         SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);

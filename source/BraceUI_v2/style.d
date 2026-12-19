@@ -1,4 +1,42 @@
-enum FLEX_DIRECTION { ROW, COLUMN }
+enum FLEX_DIRECTION {
+    ROW,
+    COLUMN
+}
+
+enum JUSTIFY_CONTENT {
+    FLEX_START,
+    FLEX_END,
+    CENTER,
+    SPACE_BETWEEN,
+    SPACE_AROUND,
+    SPACE_EVENLY
+}
+
+enum ALIGN_ITEMS {
+    STRETCH,
+    FLEX_START,
+    FLEX_END,
+    CENTER,
+    BASELINE
+}
+
+enum ALIGN_CONTENT {
+    FLEX_START,
+    FLEX_END,
+    CENTER,
+    STRETCH,
+    SPACE_BETWEEN,
+    SPACE_AROUND
+}
+
+enum ALIGN_SELF {
+    AUTO,
+    STRETCH,
+    FLEX_START,
+    FLEX_END,
+    CENTER,
+    BASELINE
+}
 
 public struct Frame {
     float width = float.nan;
@@ -31,7 +69,7 @@ public struct Color {
     ubyte red = 255;
     ubyte green = 255;
     ubyte blue = 255;
-    ubyte alpha = 255;
+    ubyte alpha = 0;
 }
 
 public struct Spacing {
@@ -41,12 +79,22 @@ public struct Spacing {
     float left = 0;
 }
 
+public struct Gap {
+    float row = 0;
+    float column = 0;
+}
+
 public struct Style {
     Color backgroundColor;
     Frame frame;
     Transform transform;
     FLEX_DIRECTION flexDirection = FLEX_DIRECTION.ROW;
+    JUSTIFY_CONTENT justifyContent = JUSTIFY_CONTENT.FLEX_START;
+    ALIGN_ITEMS alignItems = ALIGN_ITEMS.STRETCH;
+    ALIGN_CONTENT alignContent = ALIGN_CONTENT.FLEX_START;
+    ALIGN_SELF alignSelf = ALIGN_SELF.AUTO;
     Spacing padding;
     Spacing margin;
+    Gap gap;
     int borderRadius;
 }

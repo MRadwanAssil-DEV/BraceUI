@@ -347,4 +347,88 @@ public abstract class StyleBuilder {
         return cast(This) this;
     }
     //--borderRadius--//
+
+    //--gap--//
+    public @property Gap gap() const {
+        return this.style.gap;
+    }
+
+    public @property float rowGap() const {
+        return this.style.gap.row;
+    }
+
+    public @property float columnGap() const {
+        return this.style.gap.column;
+    }
+
+    public @property This gap(this This)(Gap value) {
+        this.style.gap = value;
+        return cast(This) this;
+    }
+
+    public @property This gap(this This)(float all) {
+        this.style.gap = Gap(all, all);
+        return cast(This) this;
+    }
+
+    public This gap(this This)(float row, float column) {
+        this.style.gap.row = row;
+        this.style.gap.column = column;
+        return cast(This) this;
+    }
+
+    public @property This rowGap(this This)(float value) {
+        this.style.gap.row = value;
+        return cast(This) this;
+    }
+
+    public @property This columnGap(this This)(float value) {
+        this.style.gap.column = value;
+        return cast(This) this;
+    }
+    //--gap--//
+
+    //--justifyContent--//
+    public @property JUSTIFY_CONTENT justifyContent() const {
+        return this.style.justifyContent;
+    }
+
+    public @property This justifyContent(this This)(JUSTIFY_CONTENT value) {
+        this.style.justifyContent = value;
+        return cast(This) this;
+    }
+    //--justifyContent--//
+
+    //--alignItems--//
+    public @property ALIGN_ITEMS alignItems() const {
+        return this.style.alignItems;
+    }
+
+    public @property This alignItems(this This)(ALIGN_ITEMS value) {
+        this.style.alignItems = value;
+        return cast(This) this;
+    }
+    //--alignItems--//
+
+    //--alignContent--//
+    public @property ALIGN_CONTENT alignContent() const {
+        return this.style.alignContent;
+    }
+
+    public @property This alignContent(this This)(ALIGN_CONTENT value) {
+        this.style.alignContent = value;
+        return cast(This) this;
+    }
+    //--alignContent--//
+
+    //--alignSelf--//
+    public @property ALIGN_SELF alignSelf() const {
+        return this.style.alignSelf;
+    }
+
+    public @property This alignSelf(this This)(ALIGN_SELF value) {
+        this.style.alignSelf = value;
+        return cast(This) this;
+    }
+    //--alignSelf--//
 }

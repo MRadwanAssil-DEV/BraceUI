@@ -1,30 +1,35 @@
 import braceui;
 
+class TopAppBar : View {
+    protected string title;
+
+    public this(string title) {
+        this.title = title;
+        this
+            .size(380, 64)
+            .backgroundColor(Color(230, 230, 230, 255))
+            .alignItems(ALIGN_ITEMS.CENTER)
+            .padding(24);
+        super();
+    }
+
+    override View content() {
+        return new Label(this.title, scale: 2);
+    }
+}
+
 class ContentView : View {
-    override public View content() {
-        return new Button()
-            .size(300, 300)
-            .onHover((Button button) {
-                button.backgroundColor(Color(255, 0, 0, 255));
-            })
-            .onActive((Button button) {
-                button.backgroundColor(Color(255, 0, 255, 255));
-            })
-            .onClick((Button button) {
-                button.transformX(-10);
-                this.calculateLayout();
-            })
-            .onNoEvent((Button button) {
-                button.transformX(0);
-                button.backgroundColor(Color());
-                this.calculateLayout();
-            });
+    override View content() {
+        return new View(
+            new TopAppBar("BraceUI")
+        )
+        .size(380, 800);
     }
 }
 
 void main() {
-    new BraceApplication(new ContentView())
-        .size(600, 800)
-        .backgroundColor(Color(0, 0, 0, 255))
+    new BraceApplication(new ContentView)
+        .backgroundColor(Color(255, 255, 255, 255))
+        .size(380, 800)
         .runApplication();
 }
