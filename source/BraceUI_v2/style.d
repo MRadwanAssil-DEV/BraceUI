@@ -1,3 +1,5 @@
+import std.algorithm.comparison : clamp;
+
 enum FLEX_DIRECTION {
     ROW,
     COLUMN
@@ -93,6 +95,8 @@ public struct LayoutFrame {
 public struct Transform {
     float transformX = 0;
     float transformY = 0;
+    float scaleX = 1.0f;
+    float scaleY = 1.0f;
 }
 
 public struct Color {
@@ -100,6 +104,22 @@ public struct Color {
     ubyte green = 255;
     ubyte blue = 255;
     ubyte alpha = 0;
+    
+    static Color lerp(Color fromColor, Color toColor, double t) pure nothrow @nogc {
+        immutable double factor = clamp(t, 0.0, 1.0);
+
+        immutable double r = fromColor.red   + (cast(double) toColor.red   - cast(double) fromColor.red)   * factor;
+        immutable double g = fromColor.green + (cast(double) toColor.green - cast(double) fromColor.green) * factor;
+        immutable double b = fromColor.blue  + (cast(double) toColor.blue  - cast(double) fromColor.blue)  * factor;
+        immutable double a = fromColor.alpha + (cast(double) toColor.alpha - cast(double) fromColor.alpha) * factor;
+
+        return Color(
+            cast(ubyte) clamp(r + 0.5, 0.0, 255.0),
+            cast(ubyte) clamp(g + 0.5, 0.0, 255.0),
+            cast(ubyte) clamp(b + 0.5, 0.0, 255.0),
+            cast(ubyte) clamp(a + 0.5, 0.0, 255.0)
+        );
+    }
 }
 
 public struct Spacing {

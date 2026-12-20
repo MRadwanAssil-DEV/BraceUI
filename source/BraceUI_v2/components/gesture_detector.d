@@ -168,8 +168,8 @@ class GestureDetector : View {
             return false;
         }
 
-        return x >= bx && x <= bx + innerW
-            && y >= by && y <= by + innerH;
+        return x >= bx && x < bx + innerW
+            && y >= by && y < by + innerH;
     }
 
     private bool interactionAllowed() const {

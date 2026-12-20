@@ -1,9 +1,60 @@
 import bindbc.sdl;
-import std.algorithm.comparison : min;
+import std.algorithm.comparison : min, max;
 import std.math : cos, sin, PI;
 import style;
 
+public struct ScaledRect {
+    float x;
+    float y;
+    float width;
+    float height;
+}
+
 public class Renderer {
+    public static ScaledRect getScaledBounds(ref const Style style, ref const LayoutFrame layout) {
+        immutable float sx = max(0.0f, style.transform.scaleX);
+        immutable float sy = max(0.0f, style.transform.scaleY);
+
+        immutable float baseX = layout.beginX + style.transform.transformX;
+        immutable float baseY = layout.beginY + style.transform.transformY;
+        immutable float baseW = layout.width;
+        immutable float baseH = layout.height;
+
+        immutable float cx = baseX + baseW * 0.5f;
+        immutable float cy = baseY + baseH * 0.5f;
+
+        immutable float sw = baseW * sx;
+        immutable float sh = baseH * sy;
+
+        return ScaledRect(
+            cx - sw * 0.5f,
+            cy - sh * 0.5f,
+            sw,
+            sh
+        );
+    }
+
+    public static ScaledRect getScaledContentBounds(ref const Style style, ref const LayoutFrame layout) {
+        immutable ScaledRect box = getScaledBounds(style, layout);
+        immutable float sx = max(0.0f, style.transform.scaleX);
+        immutable float sy = max(0.0f, style.transform.scaleY);
+
+        immutable float padLeft = style.padding.left * sx;
+        immutable float padRight = style.padding.right * sx;
+        immutable float padTop = style.padding.top * sy;
+        immutable float padBottom = style.padding.bottom * sy;
+
+        immutable float innerW = max(0.0f, box.width - padLeft - padRight);
+        immutable float innerH = max(0.0f, box.height - padTop - padBottom);
+
+        return ScaledRect(
+            box.x + padLeft,
+            box.y + padTop,
+            innerW,
+            innerH
+        );
+    }
+
     public static void drawCenteredText(
         SDL_Renderer* renderer,
         const(char)[] text,
@@ -51,10 +102,17 @@ public class Renderer {
         if (renderer is null || style.backgroundColor.alpha == 0) return;
         if (layout.width <= 0 || layout.height <= 0) return;
 
-        immutable float x = layout.beginX + style.transform.transformX;
-        immutable float y = layout.beginY + style.transform.transformY;
-        immutable float w = layout.width;
-        immutable float h = layout.height;
+        immutable float sx = max(0.0f, style.transform.scaleX);
+        immutable float sy = max(0.0f, style.transform.scaleY);
+        if (sx <= 0.0f || sy <= 0.0f) return;
+
+        immutable ScaledRect bounds = getScaledBounds(style, layout);
+        immutable float x = bounds.x;
+        immutable float y = bounds.y;
+        immutable float w = bounds.width;
+        immutable float h = bounds.height;
+
+        if (w <= 0 || h <= 0) return;
 
         SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
 
@@ -70,7 +128,7 @@ public class Renderer {
             return;
         }
 
-        immutable float r = min(cast(float) style.borderRadius, min(w, h) * 0.5f);
+        immutable float r = min(cast(float) style.borderRadius * min(sx, sy), min(w, h) * 0.5f);
         enum int segments = 10;
         enum int perimeterCount = 4 * (segments + 1);
 
@@ -94,8 +152,8 @@ public class Renderer {
 
         int vIdx = 1;
         foreach (corner; 0 .. 4) {
-            foreach (s; 0 .. segments + 1) {
-                immutable float angle = startAngle[corner] + (cast(float) s / segments) * cast(float)(PI * 0.5);
+            foreach (sIdx; 0 .. segments + 1) {
+                immutable float angle = startAngle[corner] + (cast(float) sIdx / segments) * cast(float)(PI * 0.5);
                 vertices[vIdx].position = SDL_FPoint(
                     cx[corner] + cos(angle) * r,
                     cy[corner] + sin(angle) * r

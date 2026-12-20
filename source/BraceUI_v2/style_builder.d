@@ -68,7 +68,7 @@ public abstract class StyleBuilder {
     }
 
     public @property float endX() const {
-        return this.layoutFrame.endX;
+        return this.endX;
     }
 
     public @property float endY() const {
@@ -158,6 +158,18 @@ public abstract class StyleBuilder {
         return this.style.transform.transformY;
     }
 
+    public @property float scale() const {
+        return (this.style.transform.scaleX + this.style.transform.scaleY) / 2;
+    }
+
+    public @property float scaleX() const {
+        return this.style.transform.scaleX;
+    }
+
+    public @property float scaleY() const {
+        return this.style.transform.scaleY;
+    }
+
     public @property Transform transform() const {
         return this.style.transform;
     }
@@ -169,6 +181,28 @@ public abstract class StyleBuilder {
 
     public @property This transformY(this This)(float value) {
         this.style.transform.transformY = value;
+        return cast(This) this;
+    }
+
+    public @property This scale(this This)(float value) {
+        this.style.transform.scaleX = value;
+        this.style.transform.scaleY = value;
+        return cast(This) this;
+    }
+
+    public @property This scaleX(this This)(float value) {
+        this.style.transform.scaleX = value;
+        return cast(This) this;
+    }
+
+    public @property This scaleY(this This)(float value) {
+        this.style.transform.scaleY = value;
+        return cast(This) this;
+    }
+
+    public This scale(this This)(float sx, float sy) {
+        this.style.transform.scaleX = sx;
+        this.style.transform.scaleY = sy;
         return cast(This) this;
     }
 
