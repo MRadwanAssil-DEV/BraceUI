@@ -11,3 +11,4 @@ public import bottom_sheet;
 public import gesture_detector;
 public import label;
 public import slider;
+public import animation;

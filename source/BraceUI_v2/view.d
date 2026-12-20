@@ -6,6 +6,7 @@ import renderer;
 import style;
 import style_builder;
 import bindbc.sdl;
+import animation;
 
 public class View : StyleBuilder {
     protected View parent;
@@ -768,6 +769,49 @@ public class View : StyleBuilder {
         foreach (child; this.children) {
             if (child !is null) {
                 child.render(renderer);
+            }
+        }
+    }
+
+
+
+
+
+
+    protected Animation[] animations = [];
+
+    public This createAnimation(this This, V)(Animation delegate(V self) animation)
+    if (is(This : V)) {
+        assert(this !is null, "createAnimation: 'this' is null");
+
+        V target = cast(V) this;
+        assert(target !is null, "createAnimation: cast(V) failed");
+
+        this.animations ~= animation(target);
+        return cast(This) this;
+    }
+
+    public This createAnimation(this This)(Animation anim) {
+        assert(this !is null, "createAnimation: 'this' is null");
+        this.animations ~= anim;
+        return cast(This) this;
+    }
+
+    public void runEachAnimationForEachChild(ulong ticks) {
+        foreach (child; this.children) {
+            child.runEachAnimationForEachChild(ticks);
+        }
+
+        if (this.animations.length == 0) return;
+
+        for (size_t i = 0; i < this.animations.length; ) {
+            auto anim = &this.animations[i];
+            anim.getValue(ticks);
+
+            if (anim.isFinished) {
+                this.animations = this.animations[0 .. i] ~ this.animations[i + 1 .. $];
+            } else {
+                i++;
             }
         }
     }

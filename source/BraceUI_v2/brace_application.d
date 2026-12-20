@@ -80,6 +80,7 @@ public class BraceApplication : View {
         }
 
         this.runEachFrameForEachChild(renderer);
+        this.runEachAnimationForEachChild(SDL_GetTicks());
         this.calculateLayout();
     }
 
