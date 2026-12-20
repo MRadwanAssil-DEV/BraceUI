@@ -79,8 +79,9 @@ public class BraceApplication : View {
             this.runEachEventForEachChild(event);
         }
 
-        this.runEachFrameForEachChild(renderer);
         this.runEachAnimationForEachChild(SDL_GetTicks());
+        this.render(renderer);
+        this.runEachFrameForEachChild(renderer);
         this.calculateLayout();
     }
 

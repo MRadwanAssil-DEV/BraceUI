@@ -63,15 +63,17 @@ public class SDLWindowManager {
     public void startRenderer(void delegate(SDL_Renderer* renderer, SDL_Event event) callback) {
         this.windowProperties.isRunning = true;
 
-        int fps = 1000/120;
+        immutable uint delayMs = 1000 / 120;
 
         while (this.windowProperties.isRunning) {
+            SDL_SetRenderDrawColor(this.renderer, 0, 0, 0, 255);
             SDL_RenderClear(this.renderer);
+
             callback(this.renderer, this.event);
             if (!this.windowProperties.isRunning) break;
-            SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+
             SDL_RenderPresent(this.renderer);
-            SDL_Delay(fps);
+            SDL_Delay(delayMs);
         }
 
         this.quitSDL();
