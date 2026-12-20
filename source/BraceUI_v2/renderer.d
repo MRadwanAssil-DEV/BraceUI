@@ -1,3 +1,5 @@
+module renderer;
+
 import bindbc.sdl;
 import std.algorithm.comparison : min, max;
 import std.math : cos, sin, PI;
@@ -34,24 +36,50 @@ public class Renderer {
         );
     }
 
-    public static ScaledRect getScaledContentBounds(ref const Style style, ref const LayoutFrame layout) {
-        immutable ScaledRect box = getScaledBounds(style, layout);
-        immutable float sx = max(0.0f, style.transform.scaleX);
-        immutable float sy = max(0.0f, style.transform.scaleY);
+    public static ScaledRect resolveChildBounds(
+        ref const Style childStyle,
+        ref const LayoutFrame childLayout,
+        ref const ScaledRect parentBounds,
+        float parentScaleX = 1.0f,
+        float parentScaleY = 1.0f,
+        bool childLayoutIsRelativeToParent = false
+    ) {
+        immutable float psx = max(0.0f, parentScaleX);
+        immutable float psy = max(0.0f, parentScaleY);
 
-        immutable float padLeft = style.padding.left * sx;
-        immutable float padRight = style.padding.right * sx;
-        immutable float padTop = style.padding.top * sy;
-        immutable float padBottom = style.padding.bottom * sy;
+        immutable float parentCenterX = parentBounds.x + parentBounds.width * 0.5f;
+        immutable float parentCenterY = parentBounds.y + parentBounds.height * 0.5f;
 
-        immutable float innerW = max(0.0f, box.width - padLeft - padRight);
-        immutable float innerH = max(0.0f, box.height - padTop - padBottom);
+        immutable float rawX = childLayoutIsRelativeToParent
+            ? (parentBounds.x + childLayout.beginX * psx + childStyle.transform.transformX)
+            : (childLayout.beginX + childStyle.transform.transformX);
+        immutable float rawY = childLayoutIsRelativeToParent
+            ? (parentBounds.y + childLayout.beginY * psy + childStyle.transform.transformY)
+            : (childLayout.beginY + childStyle.transform.transformY);
+
+        immutable float scaledBaseW = childLayout.width * psx;
+        immutable float scaledBaseH = childLayout.height * psy;
+
+        immutable float deltaX = (rawX - parentCenterX) * psx;
+        immutable float deltaY = (rawY - parentCenterY) * psy;
+
+        immutable float posX = parentCenterX + deltaX;
+        immutable float posY = parentCenterY + deltaY;
+
+        immutable float csx = max(0.0f, childStyle.transform.scaleX);
+        immutable float csy = max(0.0f, childStyle.transform.scaleY);
+
+        immutable float finalW = scaledBaseW * csx;
+        immutable float finalH = scaledBaseH * csy;
+
+        immutable float childCenterX = posX + scaledBaseW * 0.5f;
+        immutable float childCenterY = posY + scaledBaseH * 0.5f;
 
         return ScaledRect(
-            box.x + padLeft,
-            box.y + padTop,
-            innerW,
-            innerH
+            childCenterX - finalW * 0.5f,
+            childCenterY - finalH * 0.5f,
+            finalW,
+            finalH
         );
     }
 
@@ -98,21 +126,20 @@ public class Renderer {
         SDL_SetRenderScale(renderer, 1.0f, 1.0f);
     }
 
-    public static void renderStyle(SDL_Renderer* renderer, ref const Style style, ref const LayoutFrame layout) {
+    public static void renderBounds(
+        SDL_Renderer* renderer,
+        ref const Style style,
+        ref const ScaledRect bounds,
+        float effectiveScale = 1.0f
+    ) {
         if (renderer is null || style.backgroundColor.alpha == 0) return;
-        if (layout.width <= 0 || layout.height <= 0) return;
 
-        immutable float sx = max(0.0f, style.transform.scaleX);
-        immutable float sy = max(0.0f, style.transform.scaleY);
-        if (sx <= 0.0f || sy <= 0.0f) return;
-
-        immutable ScaledRect bounds = getScaledBounds(style, layout);
         immutable float x = bounds.x;
         immutable float y = bounds.y;
         immutable float w = bounds.width;
         immutable float h = bounds.height;
 
-        if (w <= 0 || h <= 0) return;
+        if (w <= 0 || h <= 0 || effectiveScale <= 0.0f) return;
 
         SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
 
@@ -128,7 +155,7 @@ public class Renderer {
             return;
         }
 
-        immutable float r = min(cast(float) style.borderRadius * min(sx, sy), min(w, h) * 0.5f);
+        immutable float r = min(cast(float) style.borderRadius * effectiveScale, min(w, h) * 0.5f);
         enum int segments = 10;
         enum int perimeterCount = 4 * (segments + 1);
 
@@ -178,5 +205,17 @@ public class Renderer {
             indices.ptr,
             cast(int) indices.length
         );
+    }
+
+    public static void renderStyle(SDL_Renderer* renderer, ref const Style style, ref const LayoutFrame layout) {
+        if (renderer is null || style.backgroundColor.alpha == 0) return;
+        if (layout.width <= 0 || layout.height <= 0) return;
+
+        immutable float sx = max(0.0f, style.transform.scaleX);
+        immutable float sy = max(0.0f, style.transform.scaleY);
+        if (sx <= 0.0f || sy <= 0.0f) return;
+
+        immutable ScaledRect bounds = getScaledBounds(style, layout);
+        renderBounds(renderer, style, bounds, min(sx, sy));
     }
 }

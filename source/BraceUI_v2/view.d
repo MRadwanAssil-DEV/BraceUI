@@ -1,6 +1,6 @@
 module view;
 
-import std.algorithm.comparison : max;
+import std.algorithm.comparison : max, min;
 import std.math : isNaN;
 import renderer;
 import style;
@@ -740,14 +740,20 @@ public class View : StyleBuilder {
     }
 
     public void runEachFrameForEachChild(SDL_Renderer* renderer) {
-        Renderer.renderStyle(renderer, this.style, this.layoutFrame);
+        immutable ScaledRect selfBounds = Renderer.getScaledBounds(this.style, this.layoutFrame);
+        immutable float ownSx = max(0.0f, this.style.transform.scaleX);
+        immutable float ownSy = max(0.0f, this.style.transform.scaleY);
+
+        Renderer.renderBounds(renderer, this.style, selfBounds, min(ownSx, ownSy));
+
         if (this.eachFrameCallback !is null) {
             this.eachFrameCallback(renderer);
         }
         this.eachFrame(renderer);
+
         foreach (child; this.children) {
             if (child !is null) {
-                child.runEachFrameForEachChild(renderer);
+                child.eachFrameWithParent(renderer, selfBounds, ownSx, ownSy);
             }
         }
     }
@@ -764,17 +770,80 @@ public class View : StyleBuilder {
         }
     }
 
-    public void render(SDL_Renderer* renderer) {
-        Renderer.renderStyle(renderer, this.style, this.layoutFrame);
+    public void eachFrameWithParent(
+        SDL_Renderer* renderer,
+        ref const ScaledRect parentBounds,
+        float parentScaleX,
+        float parentScaleY
+    ) {
+        immutable ScaledRect resolvedBounds = Renderer.resolveChildBounds(
+            this.style,
+            this.layoutFrame,
+            parentBounds,
+            parentScaleX,
+            parentScaleY,
+            false
+        );
+
+        immutable float ownSx = max(0.0f, this.style.transform.scaleX);
+        immutable float ownSy = max(0.0f, this.style.transform.scaleY);
+        immutable float accumSx = parentScaleX * ownSx;
+        immutable float accumSy = parentScaleY * ownSy;
+
+        if (this.eachFrameCallback !is null) {
+            this.eachFrameCallback(renderer);
+        }
+        this.eachFrame(renderer);
+
         foreach (child; this.children) {
             if (child !is null) {
-                child.render(renderer);
+                child.eachFrameWithParent(renderer, resolvedBounds, accumSx, accumSy);
             }
         }
     }
 
+    public void render(SDL_Renderer* renderer) {
+        immutable ScaledRect selfBounds = Renderer.getScaledBounds(this.style, this.layoutFrame);
+        immutable float ownSx = max(0.0f, this.style.transform.scaleX);
+        immutable float ownSy = max(0.0f, this.style.transform.scaleY);
 
+        Renderer.renderBounds(renderer, this.style, selfBounds, min(ownSx, ownSy));
 
+        foreach (child; this.children) {
+            if (child !is null) {
+                child.renderWithParent(renderer, selfBounds, ownSx, ownSy);
+            }
+        }
+    }
+
+    public void renderWithParent(
+        SDL_Renderer* renderer,
+        ref const ScaledRect parentBounds,
+        float parentScaleX,
+        float parentScaleY
+    ) {
+        immutable ScaledRect resolvedBounds = Renderer.resolveChildBounds(
+            this.style,
+            this.layoutFrame,
+            parentBounds,
+            parentScaleX,
+            parentScaleY,
+            false // layoutFrame mutlak koordinat ise false; parent ici goreceli ise true yapin
+        );
+
+        immutable float ownSx = max(0.0f, this.style.transform.scaleX);
+        immutable float ownSy = max(0.0f, this.style.transform.scaleY);
+        immutable float accumSx = parentScaleX * ownSx;
+        immutable float accumSy = parentScaleY * ownSy;
+
+        Renderer.renderBounds(renderer, this.style, resolvedBounds, min(accumSx, accumSy));
+
+        foreach (grandChild; this.children) {
+            if (grandChild !is null) {
+                grandChild.renderWithParent(renderer, resolvedBounds, accumSx, accumSy);
+            }
+        }
+    }
 
 
 
