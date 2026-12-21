@@ -123,6 +123,22 @@ class CloseButton : GestureDetector {
 }
 
 class SideBar : View {
+    bool isOpened = true;
+
+    void changeState() {
+        this.createAnimation((View view) => Animation()
+            .from(this.transformX)
+            .to(this.isOpened ? this.width * -1 : 0)
+            .withDuration(300)
+            .withEasing(toDelegate(&easeOutCubic))
+            .withSetter((float value) {
+                this.transformX(value);
+                this.markLayoutDirty();
+            })
+            .start({ this.isOpened = !this.isOpened; })
+        );
+    }
+
     override View content() {
         this.width(250);
         this.heightPercent(100);
@@ -151,8 +167,7 @@ class ContentView : View {
             new CloseButton()
                 .onRelease((SDL_Event event, CloseButton self) {
                     self.handleOnRelease(event);
-                    this.sideBarReferene.width(this.sideBarReferene.width * -1);
-                    this.markLayoutDirty();
+                    this.sideBarReferene.changeState();
                 })
         )
         .flexDirection(FLEX_DIRECTION.ROW)
