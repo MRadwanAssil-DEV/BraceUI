@@ -1,4 +1,4 @@
-module braceui.renderer.brace_renderer;
+module braceui.brace_renderer.brace_renderer;
 
 import braceui.style.style;
 
