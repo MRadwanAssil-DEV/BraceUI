@@ -3,7 +3,7 @@ module braceui.view.view;
 import std.algorithm.comparison : clamp;
 import std.math : isNaN;
 
-import braceui.renderer.brace_renderer;
+import braceui.brace_renderer.brace_renderer;
 import braceui.style.style;
 
 import bindbc.sdl;
