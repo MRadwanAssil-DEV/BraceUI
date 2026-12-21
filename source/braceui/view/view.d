@@ -1,8 +1,11 @@
 module braceui.view.view;
 
 import std.algorithm.comparison : clamp;
-import braceui.style.style;
 import std.math : isNaN;
+
+import braceui.renderer.brace_renderer;
+import braceui.style.style;
+
 import bindbc.sdl;
 
 public abstract class View {
@@ -13,6 +16,10 @@ public abstract class View {
     public Style style;
 
     abstract Frame calculateContentFrame(BoxConstraints boxConstraints, float beginX, float beginY);
+
+    public void render(SDL_Renderer* renderer) {
+        BraceRenderer.renderStyle(renderer, this.style);
+    }
 
     public Frame calculateOwnFrame(BoxConstraints boxConstraints) {
         Frame contentFrame = this.calculateContentFrame(boxConstraints,

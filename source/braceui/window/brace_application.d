@@ -1,2 +1,50 @@
 module braceui.window.brace_application;
 
+import braceui.window.sdl_window_manager;
+import braceui.view.views.wrapper_view;
+import braceui.window.viewport;
+import braceui.style.box_constraints;
+
+import bindbc.sdl;
+
+public class BraceApplication : WrapperView {
+    protected Viewport viewport;
+    protected WindowProperties windowProperties;
+
+    public void setWindowProperties(WindowProperties windowProperties) {
+        this.windowProperties = windowProperties;
+    }
+
+    public void runApplication() {
+        this.calculateOwnFrame(BoxConstraints());
+        
+        this.viewport = new Viewport()
+            .setWindowProperties(this.windowProperties)
+            .setRendererLoopCallback((SDL_Renderer* renderer, SDL_Event event) {
+                this.rendererLoopCallback(renderer, event);
+            });
+    }
+
+    public void rendererLoopCallback(SDL_Renderer* renderer, SDL_Event event) {
+        while (SDL_PollEvent(&event)) {
+            SDL_ConvertEventToRenderCoordinates(renderer, &event);
+
+            if (event.type == SDL_EVENT_QUIT) {
+                this.viewport.closeWindow();
+                return;
+            }
+        }
+
+        SDL_SetRenderDrawColor(renderer,
+            this.style.backgroundColor.red,
+            this.style.backgroundColor.green,
+            this.style.backgroundColor.blue,
+            this.style.backgroundColor.alpha,
+        );
+        SDL_RenderClear(renderer);
+
+        this.render(renderer);
+        
+        SDL_RenderPresent(renderer);
+    }
+}

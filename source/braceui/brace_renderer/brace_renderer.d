@@ -4,8 +4,8 @@ import braceui.style.style;
 
 import bindbc.sdl;
 
-public static class BraceRenderer {
-    public void renderStyle(SDL_Renderer* renderer, Style style) {
+public class BraceRenderer {
+    public static void renderStyle(SDL_Renderer* renderer, Style style) {
         SDL_FRect rect = SDL_FRect(
             style.frame.beginX + style.margin.all,
             style.frame.beginY + style.margin.all,
