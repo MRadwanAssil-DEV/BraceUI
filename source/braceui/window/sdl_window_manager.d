@@ -1,15 +1,9 @@
 module braceui.window.sdl_window_manager;
 
+import braceui.window.window_properties;
+
 import bindbc.sdl;
 import std.string;
-
-public struct WindowProperties {
-    protected bool isRunning;
-    protected string title;
-    protected int height;
-    protected int width;
-    protected uint targetFPS;
-}
 
 public class SDLWindowManager {
     protected WindowProperties windowProperties;

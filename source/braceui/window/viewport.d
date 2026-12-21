@@ -1,6 +1,8 @@
 module braceui.window.viewport;
 
 import braceui.window.sdl_window_manager;
+import braceui.window.window_properties;
+
 import bindbc.sdl;
 
 public class Viewport {

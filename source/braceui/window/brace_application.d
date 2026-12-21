@@ -1,9 +1,12 @@
 module braceui.window.brace_application;
 
 import braceui.window.sdl_window_manager;
-import braceui.view.views.wrapper_view;
+import braceui.window.window_properties;
 import braceui.window.viewport;
+
 import braceui.style.box_constraints;
+
+import braceui.view.views.wrapper_view;
 
 import bindbc.sdl;
 
@@ -22,7 +25,8 @@ public class BraceApplication : WrapperView {
             .setWindowProperties(this.windowProperties)
             .setRendererLoopCallback((SDL_Renderer* renderer, SDL_Event event) {
                 this.rendererLoopCallback(renderer, event);
-            });
+            })
+            .initializeWindow();
     }
 
     public void rendererLoopCallback(SDL_Renderer* renderer, SDL_Event event) {
