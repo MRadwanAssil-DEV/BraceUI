@@ -84,8 +84,4 @@ public class BraceApplication : View {
         this.runEachFrameForEachChild(renderer);
         this.calculateLayout();
     }
-
-    public this(View[] children...) {
-        super(children);
-    }
 }

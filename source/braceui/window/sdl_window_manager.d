@@ -1,4 +1,4 @@
-module braceui.brace_application;
+module braceui.window.sdl_window_manager;
 
 import bindbc.sdl;
 import std.string;
