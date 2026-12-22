@@ -29,6 +29,20 @@ public class WrapperView : View {
         }
     }
 
+    public override void runEachEventWithContent(SDL_Event event) {
+        this.eachEvent(event);
+        if (this.child !is null) {
+            this.child.runEachEventWithContent(event);
+        }
+    }
+
+    public override void runEachFrameWithContent(SDL_Renderer* renderer) {
+        this.eachFrame(renderer);
+        if (this.child !is null) {
+            this.child.runEachFrameWithContent(renderer);
+        }
+    }
+
     public override Frame calculateContentFrame(BoxConstraints boxConstraints, float beginX, float beginY) {
         if (this.child is null) {
             return Frame(beginX, beginY, 0.0f, 0.0f);

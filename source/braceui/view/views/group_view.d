@@ -33,6 +33,24 @@ public class GroupView : View {
         }
     }
 
+    public override void runEachEventWithContent(SDL_Event event) {
+        this.eachEvent(event);
+        foreach (child; this.children) {
+            if (child !is null) {
+                child.runEachEventWithContent(event);
+            }
+        }
+    }
+
+    public override void runEachFrameWithContent(SDL_Renderer* renderer) {
+        this.eachFrame(renderer);
+        foreach (child; this.children) {
+            if (child !is null) {
+                child.runEachFrameWithContent(renderer);
+            }
+        }
+    }
+
     public override Frame calculateContentFrame(BoxConstraints boxConstraints, float beginX, float beginY) {
         float cursorX = beginX;
         float cursorY = beginY;

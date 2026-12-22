@@ -9,9 +9,6 @@ import braceui.style.style;
 import bindbc.sdl;
 
 public abstract class View {
-    protected void delegate(SDL_Renderer* renderer) eachFrameCallback;
-    protected void delegate(SDL_Event event) eachEventCallback;
-    protected void delegate(SDL_Event event) eachMotionEventCallback;
     protected BraceRenderer braceRenderer;
 
     public Style style;
@@ -25,12 +22,22 @@ public abstract class View {
 
     abstract void renderWithContent(SDL_Renderer* renderer);
     abstract void calculateRenderStyleWithContent();
+    abstract void runEachFrameWithContent(SDL_Renderer* renderer);
+    abstract void runEachEventWithContent(SDL_Event event);
 
-    void render(SDL_Renderer* renderer) {
+    public void eachEvent(SDL_Event event) {
+        return;
+    }
+
+    public void eachFrame(SDL_Renderer* renderer) {
+        return;
+    }
+
+    public void render(SDL_Renderer* renderer) {
         this.braceRenderer.render(renderer, this.style);
     }
 
-    void calculateRenderStyle() {
+    public void calculateRenderStyle() {
         this.braceRenderer.calculateRenderStyle(this.style);
     }
 

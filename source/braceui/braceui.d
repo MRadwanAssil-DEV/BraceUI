@@ -14,3 +14,7 @@ public import braceui.window.sdl_window_manager;
 public import braceui.window.brace_application;
 public import braceui.window.window_properties;
 public import braceui.window.viewport;
+
+public import braceui.base_components.label;
+
+public import bindbc.sdl;

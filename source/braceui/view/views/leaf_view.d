@@ -18,6 +18,14 @@ public class LeafView : View {
         this.calculateRenderStyle();
     }
 
+    public override void runEachEventWithContent(SDL_Event event) {
+        this.eachEvent(event);
+    }
+
+    public override void runEachFrameWithContent(SDL_Renderer* renderer) {
+        this.eachFrame(renderer);
+    }
+
     public override Frame calculateContentFrame(BoxConstraints boxConstraints, float beginX, float beginY) {
         return Frame(beginX, beginY, width: 0, height: 0);
     }

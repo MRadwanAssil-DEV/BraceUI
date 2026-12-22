@@ -18,6 +18,7 @@ public class BraceApplication : WrapperView {
 
     this(View child) {
         super(child);
+        this.calculateRenderStyleWithContent();
     }
 
     public void setWindowProperties(WindowProperties windowProperties) {
@@ -45,6 +46,8 @@ public class BraceApplication : WrapperView {
                 this.viewport.closeWindow();
                 return;
             }
+
+            this.runEachEventWithContent(event);
         }
 
         SDL_SetRenderDrawColor(renderer,
@@ -55,8 +58,8 @@ public class BraceApplication : WrapperView {
         );
         SDL_RenderClear(renderer);
 
-        this.calculateRenderStyleWithContent();
         this.renderWithContent(renderer);
+        this.runEachFrameWithContent(renderer);
         
         SDL_RenderPresent(renderer);
     }

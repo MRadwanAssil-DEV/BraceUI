@@ -6,7 +6,8 @@ import braceui.view.view;
 import bindbc.sdl;
 
 import std.algorithm.comparison : clamp, min;
-import std.math : PI, abs, cos, floor, pow, sin;
+import std.math : PI, abs, cos, floor, pow, round, sin;
+import std.string : toStringz;
 
 private float sgnf(float v) {
     if (v > 0.0f) return 1.0f;
@@ -48,6 +49,13 @@ public class BraceRenderer {
     private SDL_Vertex[] verts;
     private int[] indices;
 
+    // --- Text hesaplama ve çizim önbelleği ---
+    private string cachedText = "";
+    private float cachedTextWidth = 0.0f;
+    private float cachedTextHeight = 0.0f;
+    private SDL_Color cachedTextColor = SDL_Color(255, 255, 255, 255);
+    private bool textDirty = true;
+
     public this() {
         cornerStartAngles = [
             0.0f,
@@ -67,6 +75,63 @@ public class BraceRenderer {
             cornerMidCos[c] = cos(mid);
             cornerMidSin[c] = sin(mid);
         }
+    }
+
+    public void calculateText(string text, SDL_Color textColor = SDL_Color(255, 255, 255, 255)) {
+        if (cachedText == text &&
+            cachedTextColor.r == textColor.r &&
+            cachedTextColor.g == textColor.g &&
+            cachedTextColor.b == textColor.b &&
+            cachedTextColor.a == textColor.a &&
+            !textDirty) {
+            return;
+        }
+
+        cachedText = text;
+        cachedTextColor = textColor;
+
+        if (cachedText.length == 0) {
+            cachedTextWidth = 0.0f;
+            cachedTextHeight = 0.0f;
+            textDirty = false;
+            return;
+        }
+
+        // SDL3 yerleşik debug metin ölçüsü (8x8 piksel karakter bazlı)
+        // Harici font/atlas entegre edildiğinde gerçek glif genişlik/yükseklik toplamıyla güncellenir
+        float charWidth = 8.0f;
+        float charHeight = 8.0f;
+        cachedTextWidth = cast(float) cachedText.length * charWidth;
+        cachedTextHeight = charHeight;
+        textDirty = false;
+    }
+
+    public void renderText(SDL_Renderer* renderer, Style style) {
+        if (renderer is null || cachedText.length == 0) return;
+
+        if (textDirty) {
+            calculateText(cachedText, cachedTextColor);
+        }
+
+        float boxX = style.boxFrame.beginX;
+        float boxY = style.boxFrame.beginY;
+        float boxW = style.boxFrame.width;
+        float boxH = style.boxFrame.height;
+
+        if (boxW <= 0.0f || boxH <= 0.0f) return;
+
+        float drawX = round(boxX + (boxW - cachedTextWidth) * 0.5f);
+        float drawY = round(boxY + (boxH - cachedTextHeight) * 0.5f);
+
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(
+            renderer,
+            cachedTextColor.r,
+            cachedTextColor.g,
+            cachedTextColor.b,
+            cachedTextColor.a
+        );
+        SDL_RenderDebugText(renderer, drawX, drawY, cachedText.toStringz());
     }
 
     public void calculateRenderStyle(Style style) {
