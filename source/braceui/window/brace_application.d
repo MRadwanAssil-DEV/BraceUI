@@ -55,7 +55,8 @@ public class BraceApplication : WrapperView {
         );
         SDL_RenderClear(renderer);
 
-        this.render(renderer);
+        this.calculateRenderStyleWithContent();
+        this.renderWithContent(renderer);
         
         SDL_RenderPresent(renderer);
     }

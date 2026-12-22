@@ -12,13 +12,27 @@ public abstract class View {
     protected void delegate(SDL_Renderer* renderer) eachFrameCallback;
     protected void delegate(SDL_Event event) eachEventCallback;
     protected void delegate(SDL_Event event) eachMotionEventCallback;
+    protected BraceRenderer braceRenderer;
 
     public Style style;
     protected BoxFrame boxFrame;
 
+    public this() {
+        this.braceRenderer = new BraceRenderer();
+    }
+
     abstract Frame calculateContentFrame(BoxConstraints boxConstraints, float beginX, float beginY);
 
-    abstract void render(SDL_Renderer* renderer);
+    abstract void renderWithContent(SDL_Renderer* renderer);
+    abstract void calculateRenderStyleWithContent();
+
+    void render(SDL_Renderer* renderer) {
+        this.braceRenderer.render(renderer, this.style);
+    }
+
+    void calculateRenderStyle() {
+        this.braceRenderer.calculateRenderStyle(this.style);
+    }
 
     public Frame calculateOwnFrame(BoxConstraints boxConstraints, float beginX = 0.0f, float beginY = 0.0f) {
         float margin = this.style.margin.all;

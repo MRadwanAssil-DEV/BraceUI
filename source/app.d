@@ -20,7 +20,7 @@ void main() {
         margin: Spacing(all: 100),
         gap: 16,
         backgroundColor: Color(red: 36, green: 43, blue: 56),
-        cornerRadius: CornerRadius(all: 240.0f + container.style.padding.all),
+        cornerRadius: CornerRadius(all: 50.0f + 16),
     );
 
     auto app = new BraceApplication(container);

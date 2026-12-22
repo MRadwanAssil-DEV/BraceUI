@@ -8,6 +8,6 @@ public enum CORNER_RADIUS_TYPE {
 }
 
 public struct CornerRadius {
-    public float all = 240.0f;
+    public float all = 50.0f;
     public CORNER_RADIUS_TYPE cornerRadiusType = CORNER_RADIUS_TYPE.SQUIRCLE;
 }

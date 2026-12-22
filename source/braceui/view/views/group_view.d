@@ -15,11 +15,20 @@ public class GroupView : View {
         this.children = children.dup;
     }
 
-    public override void render(SDL_Renderer* renderer) {
-        BraceRenderer.renderStyle(renderer, this.style);
+    public override void renderWithContent(SDL_Renderer* renderer) {
+        this.render(renderer);
         foreach (child; this.children) {
             if (child !is null) {
-                child.render(renderer);
+                child.renderWithContent(renderer);
+            }
+        }
+    }
+
+    public override void calculateRenderStyleWithContent() {
+        this.calculateRenderStyle();
+        foreach (child; this.children) {
+            if (child !is null) {
+                child.calculateRenderStyleWithContent();
             }
         }
     }

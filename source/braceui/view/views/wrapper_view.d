@@ -15,10 +15,17 @@ public class WrapperView : View {
         this.child = child;
     }
 
-    public override void render(SDL_Renderer* renderer) {
-        BraceRenderer.renderStyle(renderer, this.style);
+    public override void renderWithContent(SDL_Renderer* renderer) {
+        this.render(renderer);
         if (this.child !is null) {
-            this.child.render(renderer);
+            this.child.renderWithContent(renderer);
+        }
+    }
+
+    public override void calculateRenderStyleWithContent() {
+        this.calculateRenderStyle();
+        if (this.child !is null) {
+            this.child.calculateRenderStyleWithContent();
         }
     }
 

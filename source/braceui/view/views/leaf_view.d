@@ -10,8 +10,12 @@ import bindbc.sdl;
 import std.math : isNaN;
 
 public class LeafView : View {
-    public override void render(SDL_Renderer* renderer) {
-        BraceRenderer.renderStyle(renderer, this.style);
+    public override void renderWithContent(SDL_Renderer* renderer) {
+        this.render(renderer);
+    }
+
+    public override void calculateRenderStyleWithContent() {
+        this.calculateRenderStyle();
     }
 
     public override Frame calculateContentFrame(BoxConstraints boxConstraints, float beginX, float beginY) {
