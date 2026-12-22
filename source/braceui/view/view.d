@@ -1,6 +1,6 @@
 module braceui.view.view;
 
-import std.algorithm.comparison : clamp;
+import std.algorithm.comparison : clamp, max;
 import std.math : isNaN;
 
 import braceui.brace_renderer.brace_renderer;
@@ -12,45 +12,53 @@ public abstract class View {
     protected void delegate(SDL_Renderer* renderer) eachFrameCallback;
     protected void delegate(SDL_Event event) eachEventCallback;
     protected void delegate(SDL_Event event) eachMotionEventCallback;
-    
+
     public Style style;
+    protected BoxFrame boxFrame;
 
     abstract Frame calculateContentFrame(BoxConstraints boxConstraints, float beginX, float beginY);
 
-    public void render(SDL_Renderer* renderer) {
-        BraceRenderer.renderStyle(renderer, this.style);
-    }
+    abstract void render(SDL_Renderer* renderer);
 
-    public Frame calculateOwnFrame(BoxConstraints boxConstraints) {
-        Frame contentFrame = this.calculateContentFrame(boxConstraints,
-            this.style.frame.beginX, this.style.frame.beginY
+    public Frame calculateOwnFrame(BoxConstraints boxConstraints, float beginX = 0.0f, float beginY = 0.0f) {
+        float margin = this.style.margin.all;
+        float padding = this.style.padding.all;
+
+        float viewBeginX = beginX + margin;
+        float viewBeginY = beginY + margin;
+
+        float contentBeginX = viewBeginX + padding;
+        float contentBeginY = viewBeginY + padding;
+
+        Frame contentFrame = this.calculateContentFrame(
+            boxConstraints,
+            contentBeginX,
+            contentBeginY
         );
 
-        float baseWidth = !isNaN(this.style.frame.width) ?
-            this.style.frame.width :
-            (!isNaN(contentFrame.width) ? contentFrame.width : 0.0f);
+        float viewWidth = contentFrame.width + padding * 2.0f;
+        float viewHeight = contentFrame.height + padding * 2.0f;
 
-        float baseHeight = !isNaN(this.style.frame.height) ?
-            this.style.frame.height :
-            (!isNaN(contentFrame.height) ? contentFrame.height : 0.0f);
+        if (!isNaN(this.style.frame.width)) {
+            viewWidth = this.style.frame.width;
+        }
+        if (!isNaN(this.style.frame.height)) {
+            viewHeight = this.style.frame.height;
+        }
 
-        float marginAll = !isNaN(this.style.margin.all) ? this.style.margin.all : 0.0f;
-        float paddingAll = !isNaN(this.style.padding.all) ? this.style.padding.all : 0.0f;
+        this.style.boxFrame = BoxFrame(
+            beginX: viewBeginX,
+            beginY: viewBeginY,
+            width: viewWidth,
+            height: viewHeight,
+        );
 
-        float totalWidth = baseWidth + paddingAll + marginAll;
-        float totalHeight = baseHeight + paddingAll + marginAll;
+        float totalWidth = viewWidth + margin * 2.0f;
+        float totalHeight = viewHeight + margin * 2.0f;
 
-        float minW = !isNaN(boxConstraints.minWidth) ? boxConstraints.minWidth : 0.0f;
-        float maxW = !isNaN(boxConstraints.maxWidth) ? boxConstraints.maxWidth : float.infinity;
-        float minH = !isNaN(boxConstraints.minHeight) ? boxConstraints.minHeight : 0.0f;
-        float maxH = !isNaN(boxConstraints.maxHeight) ? boxConstraints.maxHeight : float.infinity;
-
-        Frame frame;
-        frame.beginX = !isNaN(contentFrame.beginX) ? contentFrame.beginX : 0.0f;
-        frame.beginY = !isNaN(contentFrame.beginY) ? contentFrame.beginY : 0.0f;
-        frame.width = clamp(totalWidth, minW, maxW);
-        frame.height = clamp(totalHeight, minH, maxH);
-
-        return frame;
+        return Frame(
+            width: totalWidth,
+            height: totalHeight,
+        );
     }
 }

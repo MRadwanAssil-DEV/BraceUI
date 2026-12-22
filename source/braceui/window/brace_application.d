@@ -8,11 +8,17 @@ import braceui.style.box_constraints;
 
 import braceui.view.views.wrapper_view;
 
+import braceui.view.view;
+
 import bindbc.sdl;
 
 public class BraceApplication : WrapperView {
     protected Viewport viewport;
     protected WindowProperties windowProperties;
+
+    this(View child) {
+        super(child);
+    }
 
     public void setWindowProperties(WindowProperties windowProperties) {
         this.windowProperties = windowProperties;
@@ -20,13 +26,15 @@ public class BraceApplication : WrapperView {
 
     public void runApplication() {
         this.calculateOwnFrame(BoxConstraints());
-        
-        this.viewport = new Viewport()
+
+        auto vp = new Viewport()
             .setWindowProperties(this.windowProperties)
             .setRendererLoopCallback((SDL_Renderer* renderer, SDL_Event event) {
                 this.rendererLoopCallback(renderer, event);
-            })
-            .initializeWindow();
+            });
+
+        this.viewport = vp;
+        vp.initializeWindow();
     }
 
     public void rendererLoopCallback(SDL_Renderer* renderer, SDL_Event event) {

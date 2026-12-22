@@ -1,15 +1,42 @@
 module braceui.view.views.wrapper_view;
 
-import braceui.view.view;
+import std.math : isNaN;
+
+import braceui.brace_renderer.brace_renderer;
 import braceui.style.style;
+import braceui.view.view;
+
+import bindbc.sdl;
 
 public class WrapperView : View {
     protected View child;
 
+    public this(View child = null) {
+        this.child = child;
+    }
+
+    public override void render(SDL_Renderer* renderer) {
+        BraceRenderer.renderStyle(renderer, this.style);
+        if (this.child !is null) {
+            this.child.render(renderer);
+        }
+    }
+
     public override Frame calculateContentFrame(BoxConstraints boxConstraints, float beginX, float beginY) {
-        this.style.frame.beginX = beginX;
-        this.style.frame.beginY = beginY;
-        if (this.child is null) return Frame(0.0f, 0.0f, 0.0f, 0.0f);
-        return this.child.calculateOwnFrame(boxConstraints);
+        if (this.child is null) {
+            return Frame(beginX, beginY, 0.0f, 0.0f);
+        }
+
+        Frame childFrame = this.child.calculateOwnFrame(boxConstraints, beginX, beginY);
+
+        float childW = !isNaN(childFrame.width) ? childFrame.width : 0.0f;
+        float childH = !isNaN(childFrame.height) ? childFrame.height : 0.0f;
+
+        return Frame(
+            beginX,
+            beginY,
+            childW,
+            childH,
+        );
     }
 }
