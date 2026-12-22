@@ -65,14 +65,25 @@ public class GroupView : View {
         foreach (child; this.children) {
             if (child is null) continue;
 
-            if (!isFirstChild) {
-                if (this.style.flexDirection == FLEX_DIRECTION.ROW) {
-                    cursorX += gap;
-                    contentWidth += gap;
-                } else {
-                    cursorY += gap;
-                    contentHeight += gap;
-                }
+            final switch (this.style.flexDirection) {
+                case FLEX_DIRECTION.ROW:
+                    if (!isFirstChild) {
+                        cursorX += gap;
+                        contentWidth += gap;
+                    }
+                    break;
+
+                case FLEX_DIRECTION.COLUMN:
+                    if (!isFirstChild) {
+                        cursorY += gap;
+                        contentHeight += gap;
+                    }
+                    break;
+
+                case FLEX_DIRECTION.UP_TO_THE_SKY:
+                    cursorX = beginX;
+                    cursorY = beginY;
+                    break;
             }
 
             Frame childFrame = child.calculateOwnFrame(boxConstraints, cursorX, cursorY);
@@ -80,14 +91,23 @@ public class GroupView : View {
             float childW = childFrame.width;
             float childH = childFrame.height;
 
-            if (this.style.flexDirection == FLEX_DIRECTION.ROW) {
-                contentWidth += childW;
-                contentHeight = max(contentHeight, childH);
-                cursorX += childW;
-            } else {
-                contentWidth = max(contentWidth, childW);
-                contentHeight += childH;
-                cursorY += childH;
+            final switch (this.style.flexDirection) {
+                case FLEX_DIRECTION.ROW:
+                    contentWidth += childW;
+                    contentHeight = max(contentHeight, childH);
+                    cursorX += childW;
+                    break;
+
+                case FLEX_DIRECTION.COLUMN:
+                    contentWidth = max(contentWidth, childW);
+                    contentHeight += childH;
+                    cursorY += childH;
+                    break;
+
+                case FLEX_DIRECTION.UP_TO_THE_SKY:
+                    contentWidth = max(contentWidth, childW);
+                    contentHeight = max(contentHeight, childH);
+                    break;
             }
 
             isFirstChild = false;
