@@ -10,6 +10,10 @@ import bindbc.sdl;
 import std.math : isNaN;
 
 public class LeafView : View {
+    public this(Style style = Style()) {
+        super(style);
+    }
+
     public override void renderWithContent(SDL_Renderer* renderer) {
         this.render(renderer);
     }

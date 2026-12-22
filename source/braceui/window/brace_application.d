@@ -10,6 +10,8 @@ import braceui.view.views.wrapper_view;
 
 import braceui.view.view;
 
+import braceui.style.style;
+
 import bindbc.sdl;
 
 public class BraceApplication : WrapperView {
@@ -17,7 +19,7 @@ public class BraceApplication : WrapperView {
     protected WindowProperties windowProperties;
 
     this(View child) {
-        super(child);
+        super(Style(), child);
         this.calculateRenderStyleWithContent();
     }
 

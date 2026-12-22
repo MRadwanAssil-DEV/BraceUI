@@ -5,7 +5,7 @@ import braceui.view.view;
 
 import bindbc.sdl;
 
-import std.algorithm.comparison : clamp, min;
+import std.algorithm.comparison : clamp, max, min;
 import std.math : PI, abs, cos, floor, pow, round, sin;
 import std.string : toStringz;
 
@@ -49,12 +49,15 @@ public class BraceRenderer {
     private SDL_Vertex[] verts;
     private int[] indices;
 
-    // --- Text hesaplama ve çizim önbelleği ---
     private string cachedText = "";
+    private float cachedTextScale = 1.0f;
     private float cachedTextWidth = 0.0f;
     private float cachedTextHeight = 0.0f;
     private SDL_Color cachedTextColor = SDL_Color(255, 255, 255, 255);
     private bool textDirty = true;
+
+    private static immutable float DEBUG_CHAR_W = 8.0f;
+    private static immutable float DEBUG_CHAR_H = 8.0f;
 
     public this() {
         cornerStartAngles = [
@@ -77,17 +80,37 @@ public class BraceRenderer {
         }
     }
 
-    public void calculateText(string text, SDL_Color textColor = SDL_Color(255, 255, 255, 255)) {
-        if (cachedText == text &&
+    public float measureTextWidth(string text, float scale = 1.0f) const {
+        if (text.length == 0) return 0.0f;
+        float s = max(0.1f, scale);
+        return cast(float) text.length * DEBUG_CHAR_W * s;
+    }
+
+    public float measureTextHeight(string text, float scale = 1.0f) const {
+        if (text.length == 0) return 0.0f;
+        float s = max(0.1f, scale);
+        return DEBUG_CHAR_H * s;
+    }
+
+    public void calculateText(
+        string text,
+        float scale = 1.0f,
+        SDL_Color textColor = SDL_Color(255, 255, 255, 255)
+    ) {
+        float safeScale = max(0.1f, scale);
+
+        if (!textDirty &&
+            cachedText == text &&
+            cachedTextScale == safeScale &&
             cachedTextColor.r == textColor.r &&
             cachedTextColor.g == textColor.g &&
             cachedTextColor.b == textColor.b &&
-            cachedTextColor.a == textColor.a &&
-            !textDirty) {
+            cachedTextColor.a == textColor.a) {
             return;
         }
 
         cachedText = text;
+        cachedTextScale = safeScale;
         cachedTextColor = textColor;
 
         if (cachedText.length == 0) {
@@ -97,12 +120,8 @@ public class BraceRenderer {
             return;
         }
 
-        // SDL3 yerleşik debug metin ölçüsü (8x8 piksel karakter bazlı)
-        // Harici font/atlas entegre edildiğinde gerçek glif genişlik/yükseklik toplamıyla güncellenir
-        float charWidth = 8.0f;
-        float charHeight = 8.0f;
-        cachedTextWidth = cast(float) cachedText.length * charWidth;
-        cachedTextHeight = charHeight;
+        cachedTextWidth = measureTextWidth(cachedText, cachedTextScale);
+        cachedTextHeight = measureTextHeight(cachedText, cachedTextScale);
         textDirty = false;
     }
 
@@ -110,7 +129,7 @@ public class BraceRenderer {
         if (renderer is null || cachedText.length == 0) return;
 
         if (textDirty) {
-            calculateText(cachedText, cachedTextColor);
+            calculateText(cachedText, cachedTextScale, cachedTextColor);
         }
 
         float boxX = style.boxFrame.beginX;
@@ -120,10 +139,23 @@ public class BraceRenderer {
 
         if (boxW <= 0.0f || boxH <= 0.0f) return;
 
-        float drawX = round(boxX + (boxW - cachedTextWidth) * 0.5f);
-        float drawY = round(boxY + (boxH - cachedTextHeight) * 0.5f);
+        float pad = style.padding.all;
+        float innerX = boxX + pad;
+        float innerY = boxY + pad;
+        float innerW = max(0.0f, boxW - pad * 2.0f);
+        float innerH = max(0.0f, boxH - pad * 2.0f);
+
+        float targetX = round(innerX + max(0.0f, (innerW - cachedTextWidth) * 0.5f));
+        float targetY = round(innerY + max(0.0f, (innerH - cachedTextHeight) * 0.5f));
+
+        float prevScaleX = 1.0f;
+        float prevScaleY = 1.0f;
+        SDL_GetRenderScale(renderer, &prevScaleX, &prevScaleY);
 
         SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderScale(renderer, cachedTextScale, cachedTextScale);
+        scope(exit) SDL_SetRenderScale(renderer, prevScaleX, prevScaleY);
+
         SDL_SetRenderDrawColor(
             renderer,
             cachedTextColor.r,
@@ -131,7 +163,12 @@ public class BraceRenderer {
             cachedTextColor.b,
             cachedTextColor.a
         );
-        SDL_RenderDebugText(renderer, drawX, drawY, cachedText.toStringz());
+        SDL_RenderDebugText(
+            renderer,
+            targetX / cachedTextScale,
+            targetY / cachedTextScale,
+            cachedText.toStringz()
+        );
     }
 
     public void calculateRenderStyle(Style style) {

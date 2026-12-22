@@ -11,8 +11,9 @@ import bindbc.sdl;
 public class GroupView : View {
     protected View[] children;
 
-    public this(View[] children...) {
+    public this(Style style = Style(), View[] children...) {
         this.children = children.dup;
+        super(style);
     }
 
     public override void renderWithContent(SDL_Renderer* renderer) {

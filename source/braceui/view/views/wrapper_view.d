@@ -11,8 +11,9 @@ import bindbc.sdl;
 public class WrapperView : View {
     protected View child;
 
-    public this(View child = null) {
+    public this(Style style, View child = null) {
         this.child = child;
+        super(style);
     }
 
     public override void renderWithContent(SDL_Renderer* renderer) {

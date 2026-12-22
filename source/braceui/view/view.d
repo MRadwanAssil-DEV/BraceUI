@@ -14,7 +14,8 @@ public abstract class View {
     public Style style;
     protected BoxFrame boxFrame;
 
-    public this() {
+    public this(Style style) {
+        this.style = style;
         this.braceRenderer = new BraceRenderer();
     }
 
