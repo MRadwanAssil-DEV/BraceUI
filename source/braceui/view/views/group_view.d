@@ -11,9 +11,10 @@ import bindbc.sdl;
 public class GroupView : View {
     protected View[] children;
 
-    public this(Style style = Style(), View[] children...) {
-        this.children = children.dup;
-        super(style);
+    public this(View[] children...) {
+        this.children = this.content();
+        this.children ~= children.dup;
+        super();
     }
 
     public override void renderWithContent(SDL_Renderer* renderer) {
@@ -117,5 +118,9 @@ public class GroupView : View {
             width: contentWidth,
             height: contentHeight,
         );
+    }
+
+    public View[] content() {
+        return null;
     }
 }

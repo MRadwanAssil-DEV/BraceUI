@@ -11,9 +11,11 @@ import bindbc.sdl;
 public class WrapperView : View {
     protected View child;
 
-    public this(Style style, View child = null) {
+    public this(View child = null) {
         this.child = child;
-        super(style);
+        View content = this.content();
+        this.child = (content is null) ? child : content ;
+        super();
     }
 
     public override void renderWithContent(SDL_Renderer* renderer) {
@@ -60,5 +62,9 @@ public class WrapperView : View {
             childW,
             childH,
         );
+    }
+
+    public View content() {
+        return null;
     }
 }

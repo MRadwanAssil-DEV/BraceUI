@@ -9,16 +9,15 @@ import bindbc.sdl;
 
 class Label : LeafView {
     private string text = "";
-    private SDL_Color textColor = SDL_Color(255, 255, 255, 255);
+    private Color textColor = Color(255, 255, 255, 255);
     private float scale = 1.0f;
 
     public this(
-        Style style = Style(),
         string text = "",
         float scale = 1.0f,
-        SDL_Color textColor = SDL_Color(255, 255, 255, 255)
+        Color textColor = Color(255, 255, 255, 255)
     ) {
-        super(style);
+        super();
         this.text = text;
         this.scale = scale;
         this.textColor = textColor;

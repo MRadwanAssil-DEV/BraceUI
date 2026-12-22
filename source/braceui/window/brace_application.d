@@ -18,16 +18,17 @@ public class BraceApplication : WrapperView {
     protected Viewport viewport;
     protected WindowProperties windowProperties;
 
-    this(View child) {
-        super(Style(), child);
+    this(View child = null) {
+        super(child);
         this.calculateRenderStyleWithContent();
     }
 
-    public void setWindowProperties(WindowProperties windowProperties) {
+    public BraceApplication setWindowProperties(WindowProperties windowProperties) {
         this.windowProperties = windowProperties;
+        return this;
     }
 
-    public void runApplication() {
+    public BraceApplication runApplication() {
         this.calculateOwnFrame(BoxConstraints());
 
         auto vp = new Viewport()
@@ -38,6 +39,7 @@ public class BraceApplication : WrapperView {
 
         this.viewport = vp;
         vp.initializeWindow();
+        return this;
     }
 
     public void rendererLoopCallback(SDL_Renderer* renderer, SDL_Event event) {

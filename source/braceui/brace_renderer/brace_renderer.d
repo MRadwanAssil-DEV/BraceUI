@@ -53,7 +53,7 @@ public class BraceRenderer {
     private float cachedTextScale = 1.0f;
     private float cachedTextWidth = 0.0f;
     private float cachedTextHeight = 0.0f;
-    private SDL_Color cachedTextColor = SDL_Color(255, 255, 255, 255);
+    private Color cachedTextColor = Color(255, 255, 255, 255);
     private bool textDirty = true;
 
     private static immutable float DEBUG_CHAR_W = 8.0f;
@@ -95,17 +95,17 @@ public class BraceRenderer {
     public void calculateText(
         string text,
         float scale = 1.0f,
-        SDL_Color textColor = SDL_Color(255, 255, 255, 255)
+        Color textColor = Color(255, 255, 255, 255)
     ) {
         float safeScale = max(0.1f, scale);
 
         if (!textDirty &&
             cachedText == text &&
             cachedTextScale == safeScale &&
-            cachedTextColor.r == textColor.r &&
-            cachedTextColor.g == textColor.g &&
-            cachedTextColor.b == textColor.b &&
-            cachedTextColor.a == textColor.a) {
+            cachedTextColor.red == textColor.red &&
+            cachedTextColor.green == textColor.green &&
+            cachedTextColor.blue == textColor.blue &&
+            cachedTextColor.alpha == textColor.alpha) {
             return;
         }
 
@@ -158,10 +158,10 @@ public class BraceRenderer {
 
         SDL_SetRenderDrawColor(
             renderer,
-            cachedTextColor.r,
-            cachedTextColor.g,
-            cachedTextColor.b,
-            cachedTextColor.a
+            cachedTextColor.red,
+            cachedTextColor.green,
+            cachedTextColor.blue,
+            cachedTextColor.alpha
         );
         SDL_RenderDebugText(
             renderer,

@@ -4,18 +4,18 @@ import std.algorithm.comparison : clamp, max;
 import std.math : isNaN;
 
 import braceui.brace_renderer.brace_renderer;
+
+import braceui.style.style_builder;
 import braceui.style.style;
 
 import bindbc.sdl;
 
-public abstract class View {
+public abstract class View : StyleBuilder {
     protected BraceRenderer braceRenderer;
 
-    public Style style;
     protected BoxFrame boxFrame;
 
-    public this(Style style) {
-        this.style = style;
+    public this() {
         this.braceRenderer = new BraceRenderer();
     }
 
