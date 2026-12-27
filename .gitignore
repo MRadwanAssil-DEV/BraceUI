@@ -16,3 +16,4 @@ braceui-test-*
 *.obj
 *.lst
 /android
+dscanner.ini

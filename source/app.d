@@ -1,66 +1,62 @@
-module app;
+import braceui;
 
-import braceui.window.brace_application;
-import braceui.style.style;
-import braceui.view.views.group_view;
-import braceui.view.views.wrapper_view;
-import braceui.view.view;
-import braceui.view.views.leaf_view;
-import braceui.base_components.label;
+class Button : GestureDetector {
+    private void animScale(float to, double ms = 68.0) {
+        immutable float from = this.boxStyle.transform.scaleX;
+        this.createAnimation(
+            Animation(from, to, ms, (v) {
+                this.transform(Transform(0.0f, v, v, 0.0f, 0.0f));
+                this.updateStyles();
+            }, toDelegate(&easeInOutCubic)).start()
+        );
+    }
 
-struct LetterBadgeSpec {
-    string ch;
-    Color bgColor;
-    float radius;
-    CORNER_RADIUS_TYPE radiusType;
-}
-
-class ContentView : WrapperView {
-    private static immutable LetterBadgeSpec[] specs = [
-        LetterBadgeSpec("B", Color.warning,   40.0f, CORNER_RADIUS_TYPE.SQUIRCLE),
-        LetterBadgeSpec("r", Color.primary,   16.0f, CORNER_RADIUS_TYPE.ROUND),
-        LetterBadgeSpec("a", Color.success,   50.0f, CORNER_RADIUS_TYPE.CIRCLE),
-        LetterBadgeSpec("c", Color.accent,    30.0f,  CORNER_RADIUS_TYPE.CUT),
-        LetterBadgeSpec("e", Color.danger,    28.0f, CORNER_RADIUS_TYPE.SQUIRCLE),
-        LetterBadgeSpec("U", Color.info,      20.0f, CORNER_RADIUS_TYPE.ROUND),
-        LetterBadgeSpec("I", Color.purple,    50.0f, CORNER_RADIUS_TYPE.CIRCLE),
-    ];
-
-    protected View[] buildLetters() {
-        View[] items;
-        items.reserve(specs.length);
-
-        foreach (spec; specs) {
-            auto label = new Label(
-                text: spec.ch,
-                scale: 5.0f,
-                textColor: Color.white
-            ).size(100, 100);
-
-            auto badge = new GroupView(label)
-                .cornerRadius(spec.radius)
-                .cornerRadius(spec.radiusType)
-                .backgroundColor(color: spec.bgColor)
-                .size(100, 100);
-
-            items ~= badge;
-        }
-
-        return items;
+    private void animBg(Color from, Color to, double ms = 120.0) {
+        this.createAnimation(
+            Animation(0.0, 1.0, ms, (v) {
+                this.backgroundColor(Color.lerp(from, to, v));
+                this.markStyleDirty();
+            }, toDelegate(&easeInOutCubic)).start()
+        );
     }
 
     public override View content() {
-        auto row = new GroupView(buildLetters())
-            .flexDirection(FLEX_DIRECTION.ROW)
-            .gap(16.0f)
-            .margin(40.0f);
+        this
+            .backgroundColor(Color.primary)
+            .padding(Spacing(24, 32, 24, 32))
+            .cornerRadius(CornerRadius(CORNER_RADIUS_TYPE.SQUIRCLE, 24, 24, 24, 24))
+            .onHoverIn((event, _) => animBg(Color.primary, Color.primaryHover))
+            .onHoverOut((event, _) => animBg(Color.primaryHover, Color.primary))
+            .onPressIn((event, _) => animScale(0.9f))
+            .onPressOut((event, _) => animScale(1.0f));
 
-        return row;
+        return new Label("Hello, BraceUI", 2.0f, Color.surfaceLight);
+    }
+}
+
+class ContentView : WrapperView {
+    override View content() {
+        this.stretch.centerBoth;
+        return new Button().onTap((event, _) {
+            this.backgroundColor(Color.greenColor);
+            this.updateState();
+        });
+    }
+}
+
+class ToastOverlay {
+    public static View content() {
+        return new GroupView(
+            
+        );
     }
 }
 
 void main() {
-    new BraceApplication(new ContentView())
-        .backgroundColor(Color.surfaceLight)
-        .runApplication();
+    new BraceApplication(
+        WindowProperties(title: "BraceUI", width: 480, height: 720),
+        new ContentView(),
+        [ToastOverlay.content()]
+    )
+    .runApplication();
 }
