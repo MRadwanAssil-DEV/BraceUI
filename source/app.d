@@ -36,19 +36,92 @@ class Button : GestureDetector {
 
 class ContentView : WrapperView {
     override View content() {
-        this.stretch.centerBoth;
+        this.stretch.centerBoth.backgroundColor(Color.surfaceLight);
         return new Button().onTap((event, _) {
-            this.backgroundColor(Color.greenColor);
-            this.updateState();
+            ToastOverlay.addToastMessage("Hello", "BraceUI");
         });
     }
 }
 
-class ToastOverlay {
-    public static View content() {
+class ToastMessage : WrapperView {
+    string title = "";
+    string description;
+
+    this(string title, string description) {
+        this.title = title;
+        this.description = description;
+    }
+
+    override View content() {
+        this
+            .height(0)
+            .transform(Transform(transformX: -500))
+            .mainAlignment(MAIN_ALIGNMENT.END)
+            .crossAlignment(CROSS_ALIGNMENT.END)
+            .createAnimation(Animation(0, 86, 260, (value) {
+                this.height(value).updateState();
+            }).start())
+            .createAnimation(Animation(-500, 0, 460, (value) {
+                this.transform(Transform(transformX: value)).updateState();
+            }).start());
         return new GroupView(
-            
-        );
+            new GroupView(
+                new LeafView()
+                    .percentHeight(100)
+                    .width(4)
+                    .backgroundColor(Color.greenColor),
+                new GroupView(
+                    new Label(this.title, 1.4f, Color.black).stretch,
+                    new Label(this.title, 1.4f, Color.black).stretch,
+                )
+                .stretch
+            ).stretch(),
+            new LeafView()
+                .height(2)
+                .backgroundColor(Color.orange)
+        )
+        .vertical
+        .margin(vertical: 6, horizontal: 16)
+        .horizontalStretch(true)
+        .height(64)
+        .backgroundColor(Color.cardLight)
+        .border(BorderSide(width: 2.0f, Color.borderLight))
+        .createAnimation((GroupView self) => Animation(0, 100, 2000, (value) {
+            self.children[1].percentWidth(value).updateState();
+        }, toDelegate(&easeLinear)).whenFinished({
+            this
+                .createAnimation(Animation(86, 0, 260, (value) {
+                    this.height(value).updateState();
+                }).delay(200).start())
+                .createAnimation(Animation(0, -500, 460, (value) {
+                    this.transform(Transform(transformX: value)).updateState();
+                }).whenFinished({
+                    ToastOverlay.removeToast(this);
+                }).start());
+        }).start());
+    }
+}
+
+class ToastOverlay {
+    static GroupView groupViewReference;
+    static ToastMessage[] toastMessages;
+
+    static addToastMessage(string title, string description) {
+        this.groupViewReference.addChild(new ToastMessage(title, description));
+        this.groupViewReference.updateState();
+    }
+
+    static removeToast(ToastMessage toastMessage) {
+        this.groupViewReference.removeChild(toastMessage);
+        this.groupViewReference.updateState();
+    }
+
+    public static View content() {
+        return new GroupView()
+        .stretch
+        .paddingBottom(12)
+        .mainAlignment(MAIN_ALIGNMENT.END)
+        .setReference(groupViewReference);
     }
 }
 

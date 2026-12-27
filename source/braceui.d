@@ -59,8 +59,9 @@ public class SDLWindowManager {
         immutable const(char*) title = this.windowProperties.title.toStringz();
         immutable int width = this.windowProperties.width;
         immutable int height = this.windowProperties.height;
-        this.window = SDL_CreateWindow(title, width, height, SDL_WINDOW_RESIZABLE);
+        this.window = SDL_CreateWindow(title, width, height, SDL_WINDOW_ALWAYS_ON_TOP);
         if (this.window is null) this.throwSDLError();
+        SDL_RaiseWindow(this.window);
     }
 
     public void createRenderer() {
@@ -796,6 +797,10 @@ public class BraceApplication : WrapperView {
         this.lastFrameMs = cast(float)(f1 - f0) * invFreqMs;
 
         this.runEachAnimationForEachChild(SDL_GetTicks());
+        foreach (overlay; this.overlays) {
+            overlay.runEachAnimationForEachChild(SDL_GetTicks());
+        }
+
         this.calculate();
 
         SDL_SetRenderDrawColor(renderer,
@@ -1110,6 +1115,9 @@ public struct LayoutStyle {
     public float width = float.nan;
     public float height = float.nan;
 
+    public float percentWidth = float.nan;
+    public float percentHeight = float.nan;
+
     public float verticalGap = 0.0f;
     public float horizontalGap = 0.0f;
 
@@ -1187,6 +1195,15 @@ public abstract class StyleBuilder {
     public This size(this This)(float w, float h) @safe @nogc pure nothrow {
         layoutStyle.width = w;
         layoutStyle.height = h;
+        return cast(This) this;
+    }
+
+    mixin FluentProp!("layoutStyle", "percentWidth", "percentWidth", float);
+    mixin FluentProp!("layoutStyle", "percentHeight", "percentHeight", float);
+
+    public This percentSize(this This)(float w, float h) @safe @nogc pure nothrow {
+        layoutStyle.percentWidth = w;
+        layoutStyle.percentHeight = h;
         return cast(This) this;
     }
 
@@ -1403,6 +1420,12 @@ struct Animation {
     @property bool isInfinite() const pure nothrow @nogc {
         return _infinite;
     }
+    
+    ref Animation whenFinished(void delegate() fn) return {
+        this.onComplete = fn;
+        this._completedCallbackFired = false;
+        return this;
+    }
 
     ref Animation withDuration(double milliseconds) return {
         this.duration = milliseconds;
@@ -1612,7 +1635,7 @@ public class View : StyleBuilder, IView {
     private Frame measuredSize;
     private BoxConstraints arrangedConstraints;
     private BoxConstraints measuredConstraints;
-    private LayoutStyle arrangedStyle;
+    public LayoutStyle arrangedStyle;
     private POINTER_EVENTS pointerMode = POINTER_EVENTS.AUTO;
     private Matrix worldMatrix;
     private void delegate(SDL_Renderer* renderer) eachFrameHandler;
@@ -1843,8 +1866,18 @@ public class View : StyleBuilder, IView {
         immutable float box_begin_x = beginX + margin_left;
         immutable float box_begin_y = beginY + margin_top;
 
-        immutable bool stretch_width = this.layoutStyle.horizontalStretch && boxConstraints.maxWidth.isFinite;
-        immutable bool stretch_height = this.layoutStyle.verticalStretch && boxConstraints.maxHeight.isFinite;
+        immutable bool percent_width = !isNaN(this.layoutStyle.percentWidth) && boxConstraints.maxWidth.isFinite;
+        immutable bool percent_height = !isNaN(this.layoutStyle.percentHeight) && boxConstraints.maxHeight.isFinite;
+
+        immutable float style_width = percent_width
+            ? max(boxConstraints.maxWidth * max(this.layoutStyle.percentWidth, 0.0f) / 100.0f - margin_horizontal, 0.0f)
+            : this.layoutStyle.width;
+        immutable float style_height = percent_height
+            ? max(boxConstraints.maxHeight * max(this.layoutStyle.percentHeight, 0.0f) / 100.0f - margin_vertical, 0.0f)
+            : this.layoutStyle.height;
+
+        immutable bool stretch_width = !percent_width && this.layoutStyle.horizontalStretch && boxConstraints.maxWidth.isFinite;
+        immutable bool stretch_height = !percent_height && this.layoutStyle.verticalStretch && boxConstraints.maxHeight.isFinite;
 
         immutable float style_max_box_w = this.layoutStyle.maxWidth.isFinite ? max(this.layoutStyle.maxWidth - margin_horizontal, 0.0f) : float.infinity;
         immutable float style_max_box_h = this.layoutStyle.maxHeight.isFinite ? max(this.layoutStyle.maxHeight - margin_vertical, 0.0f) : float.infinity;
@@ -1852,11 +1885,11 @@ public class View : StyleBuilder, IView {
         immutable float style_min_box_h = max(this.layoutStyle.minHeight - margin_vertical, 0.0f);
 
         immutable float constraint_max_width = max(boxConstraints.maxWidth - margin_horizontal, 0.0f);
-        immutable float style_max_width = isNaN(this.layoutStyle.width) ? style_max_box_w : min(this.layoutStyle.width, style_max_box_w);
+        immutable float style_max_width = isNaN(style_width) ? style_max_box_w : min(style_width, style_max_box_w);
         immutable float effective_max_width = min(constraint_max_width, style_max_width);
 
         immutable float constraint_max_height = max(boxConstraints.maxHeight - margin_vertical, 0.0f);
-        immutable float style_max_height = isNaN(this.layoutStyle.height) ? style_max_box_h : min(this.layoutStyle.height, style_max_box_h);
+        immutable float style_max_height = isNaN(style_height) ? style_max_box_h : min(style_height, style_max_box_h);
         immutable float effective_max_height = min(constraint_max_height, style_max_height);
 
         immutable float min_box_w = max(style_min_box_w, min(boxConstraints.minWidth - margin_horizontal, style_max_box_w));
@@ -1864,8 +1897,8 @@ public class View : StyleBuilder, IView {
 
         float effective_min_width = min_box_w;
         float effective_min_height = min_box_h;
-        if (stretch_width || !isNaN(this.layoutStyle.width)) effective_min_width = max(min_box_w, effective_max_width);
-        if (stretch_height || !isNaN(this.layoutStyle.height)) effective_min_height = max(min_box_h, effective_max_height);
+        if (stretch_width || !isNaN(style_width)) effective_min_width = max(min_box_w, effective_max_width);
+        if (stretch_height || !isNaN(style_height)) effective_min_height = max(min_box_h, effective_max_height);
 
         immutable float max_content_width = max(effective_max_width - padding_horizontal, 0.0f);
         immutable float min_content_width = max(min(effective_min_width, effective_max_width) - padding_horizontal, 0.0f);
@@ -1878,9 +1911,9 @@ public class View : StyleBuilder, IView {
             BoxConstraints(min_content_width, min_content_height, max_content_width, max_content_height));
 
         immutable float raw_box_width = stretch_width ? constraint_max_width
-            : (isNaN(this.layoutStyle.width) ? content_frame.width + padding_horizontal : this.layoutStyle.width);
+            : (isNaN(style_width) ? content_frame.width + padding_horizontal : style_width);
         immutable float raw_box_height = stretch_height ? constraint_max_height
-            : (isNaN(this.layoutStyle.height) ? content_frame.height + padding_vertical : this.layoutStyle.height);
+            : (isNaN(style_height) ? content_frame.height + padding_vertical : style_height);
         immutable float box_width = clamp(raw_box_width, min_box_w, max(min_box_w, style_max_box_w));
         immutable float box_height = clamp(raw_box_height, min_box_h, max(min_box_h, style_max_box_h));
 
@@ -1900,8 +1933,7 @@ public class View : StyleBuilder, IView {
         return Frame(beginX, beginY, outer_width, outer_height);
     }
 
-    public This createAnimation(this This, V)(Animation delegate(V self) animation)
-    if (is(This : V)) {
+    public This createAnimation(this This, V)(Animation delegate(V self) animation) if (is(This : V)) {
         assert(this !is null, "createAnimation: 'this' is null");
 
         V target = cast(V) this;
@@ -2002,9 +2034,11 @@ public class WrapperView : View {
         float childMinH = 0.0f;
 
         if (this.layoutStyle.crossAlignment == CROSS_ALIGNMENT.STRETCH) {
-            if (isHorizontal && boxConstraints.maxHeight.isFinite && isNaN(this.child.layoutStyle.height)) {
+            if (isHorizontal && boxConstraints.maxHeight.isFinite
+                && isNaN(this.child.layoutStyle.height) && isNaN(this.child.layoutStyle.percentHeight)) {
                 childMinH = boxConstraints.maxHeight;
-            } else if (!isHorizontal && boxConstraints.maxWidth.isFinite && isNaN(this.child.layoutStyle.width)) {
+            } else if (!isHorizontal && boxConstraints.maxWidth.isFinite
+                && isNaN(this.child.layoutStyle.width) && isNaN(this.child.layoutStyle.percentWidth)) {
                 childMinW = boxConstraints.maxWidth;
             }
         }
@@ -2067,6 +2101,15 @@ public class GroupView : View {
         float crossMax;
         float lineBeginMain;
         float lineBeginCross;
+    }
+
+    private static bool usesPercent(View child, bool isHorizontal) {
+        return !isNaN(isHorizontal ? child.layoutStyle.percentWidth : child.layoutStyle.percentHeight);
+    }
+
+    private static bool usesStretch(View child, bool isHorizontal) {
+        if (usesPercent(child, isHorizontal)) return false;
+        return isHorizontal ? child.layoutStyle.horizontalStretch : child.layoutStyle.verticalStretch;
     }
 
     public this(View[] children...) {
@@ -2179,7 +2222,7 @@ public class GroupView : View {
             float fixedMain = mainGap * cast(float)(ordered.length - 1);
             size_t flexCount = 0;
             foreach (child; ordered) {
-                if (isHorizontal ? child.layoutStyle.horizontalStretch : child.layoutStyle.verticalStretch) {
+                if (usesStretch(child, isHorizontal)) {
                     flexCount++;
                     continue;
                 }
@@ -2233,17 +2276,20 @@ public class GroupView : View {
             float childMinW = 0.0f;
             float childMinH = 0.0f;
 
-            immutable bool isFlex = flexShare.isFinite
-                && (isHorizontal ? child.layoutStyle.horizontalStretch : child.layoutStyle.verticalStretch);
-            immutable float available = isFlex ? flexShare
+            immutable bool isFlex = flexShare.isFinite && usesStretch(child, isHorizontal);
+            immutable bool isPercent = mainBudget.isFinite && usesPercent(child, isHorizontal);
+            immutable float available = isPercent ? mainBudget
+                : isFlex ? flexShare
                 : (remainingMain.isFinite ? max(0.0f, remainingMain - gapBefore) : float.infinity);
             immutable float childMaxW = isHorizontal ? available : boxConstraints.maxWidth;
             immutable float childMaxH = isHorizontal ? boxConstraints.maxHeight : available;
 
             if (!this.layoutStyle.wrap && this.layoutStyle.crossAlignment == CROSS_ALIGNMENT.STRETCH) {
-                if (isHorizontal && boxConstraints.maxHeight.isFinite && isNaN(child.layoutStyle.height)) {
+                if (isHorizontal && boxConstraints.maxHeight.isFinite
+                    && isNaN(child.layoutStyle.height) && isNaN(child.layoutStyle.percentHeight)) {
                     childMinH = boxConstraints.maxHeight;
-                } else if (!isHorizontal && boxConstraints.maxWidth.isFinite && isNaN(child.layoutStyle.width)) {
+                } else if (!isHorizontal && boxConstraints.maxWidth.isFinite
+                    && isNaN(child.layoutStyle.width) && isNaN(child.layoutStyle.percentWidth)) {
                     childMinW = boxConstraints.maxWidth;
                 }
             }
