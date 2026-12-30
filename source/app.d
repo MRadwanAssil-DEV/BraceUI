@@ -5,12 +5,12 @@ import std.conv : to;
 class PulseButton : GestureDetector {
     private string label;
     private Color bg;
-    private void delegate() onClick;
 
-    this(string label, Color bg, void delegate() onClick) {
+    alias onTap = GestureDetector.onTap;
+
+    this(string label, Color bg) {
         this.label = label;
         this.bg = bg;
-        this.onClick = onClick;
         super();
     }
 
@@ -22,18 +22,27 @@ class PulseButton : GestureDetector {
         );
     }
 
+    override void onHoverIn(PointerEvent event) {
+        animScale(1.06f, 100.0);
+    }
+
+    override void onHoverOut(PointerEvent event) {
+        animScale(1.0f, 140.0);
+    }
+
+    override void onPressIn(PointerEvent event) {
+        animScale(0.92f, 65.0);
+    }
+
+    override void onPressOut(PointerEvent event) {
+        animScale(1.0f, 110.0);
+    }
+
     override View content() {
         this
             .backgroundColor(bg)
             .padding(Spacing(12, 22, 12, 22))
-            .cornerRadius(CornerRadius.uniform(CORNER_RADIUS_TYPE.SQUIRCLE, 14))
-            .onHoverIn((event, self) => animScale(1.06f, 100.0))
-            .onHoverOut((event, self) => animScale(1.0f, 140.0))
-            .onPressIn((event, self) => animScale(0.92f, 65.0))
-            .onPressOut((event, self) => animScale(1.0f, 110.0))
-            .onTap((event, self) {
-                if (onClick !is null) onClick();
-            });
+            .cornerRadius(CornerRadius.uniform(CORNER_RADIUS_TYPE.SQUIRCLE, 14));
 
         return new Label(label, 1.25f, Color.white);
     }
@@ -55,20 +64,19 @@ class CounterApp : BraceApplication {
     }
 
     override View content() {
-        counterLabel = new Label("0", 4.0f, Color.textPrimaryLight);
-
-        auto row = new GroupView(
-            new PulseButton("-", Color.danger, () => setCount(this.count - 1)),
-            new PulseButton("Reset", Color.slate, () => setCount(0)),
-            new PulseButton("+", Color.primary, () => setCount(this.count + 1))
-        )
-        .horizontal
-        .horizontalGap(12)
-        .mainCenter;
-
         return new GroupView(
-            counterLabel,
-            row
+            new Label("0", 4.0f, Color.textPrimaryLight),
+            new GroupView(
+                new PulseButton("-", Color.danger)
+                    .onTap((event, self) => setCount(this.count - 1)),
+                new PulseButton("Reset", Color.slate)
+                    .onTap((event, self) => setCount(0)),
+                new PulseButton("+", Color.primary)
+                   .onTap((event, self) => setCount(this.count + 1))
+            )
+            .horizontal
+            .horizontalGap(12)
+            .mainCenter
         )
         .vertical
         .verticalGap(24)
