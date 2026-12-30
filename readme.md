@@ -1,3 +1,5 @@
+**!OLD README! check app.d**
+
 # BraceUI Documentation
 
 **BraceUI** is a declarative, fluent, GPU-accelerated (via SDL3 / `bindbc.sdl`) UI library written in the **D programming language**. It combines a nested, tree-based declarative syntax with a strongly typed, template-this-parameter fluent API (`StyleBuilder`), enabling expressive, readable, and high-performance native user interfaces.
