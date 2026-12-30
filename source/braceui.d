@@ -18,6 +18,73 @@ import std.functional : toDelegate;
 
 public import std.functional : toDelegate;
 
+import app;
+import std.meta : AliasSeq;
+import std.traits : hasUDA;
+
+enum entryPoint;
+
+private template FindMainActivity(alias Mod)
+{
+    private template Impl(size_t i, Members...)
+    {
+        static if (i == Members.length)
+        {
+            static assert(false, "No class annotated with @entryPoint found in " ~ Mod.stringof ~ ".");
+        }
+        else
+        {
+            enum name = Members[i];
+            static if (__traits(compiles, __traits(getMember, Mod, name)))
+            {
+                alias sym = __traits(getMember, Mod, name);
+                static if (is(sym == class) && hasUDA!(sym, entryPoint))
+                {
+                    alias Impl = sym;
+                }
+                else
+                {
+                    alias Impl = Impl!(i + 1, Members);
+                }
+            }
+            else
+            {
+                alias Impl = Impl!(i + 1, Members);
+            }
+        }
+    }
+
+    alias FindMainActivity = Impl!(0, __traits(allMembers, Mod));
+}
+
+void runEntryPoint()
+{
+    alias Activity = FindMainActivity!app;
+    new Activity()
+        .runApplication();
+}
+
+version (Android)
+{
+    export extern (C) int SDL_main(int argc, char** argv)
+    {
+        import core.runtime : rt_init, rt_term;
+        if (!rt_init())
+            return 1;
+        scope(exit) rt_term();
+
+        runEntryPoint();
+        return 0;
+    }
+}
+else
+{
+    void main()
+    {
+        runEntryPoint();
+    }
+}
+
 public struct WindowProperties {
     public bool isRunning = false;
     public string title = "BraceUI";
@@ -57,11 +124,38 @@ public class SDLWindowManager {
     public void createWindow() {
         this.initializeVideo();
         immutable const(char*) title = this.windowProperties.title.toStringz();
-        immutable int width = this.windowProperties.width;
-        immutable int height = this.windowProperties.height;
-        this.window = SDL_CreateWindow(title, width, height, SDL_WINDOW_ALWAYS_ON_TOP);
+
+        SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE;
+        int width = this.windowProperties.width;
+        int height = this.windowProperties.height;
+
+        version (Android) {
+            enum bool isMobile = true;
+        } else version (iOS) {
+            enum bool isMobile = true;
+        } else {
+            enum bool isMobile = false;
+        }
+
+        static if (isMobile) {
+            flags |= SDL_WINDOW_FULLSCREEN;
+
+            const SDL_DisplayID displayId = SDL_GetPrimaryDisplay();
+            const SDL_DisplayMode* mode = displayId != 0 ? SDL_GetCurrentDisplayMode(displayId) : null;
+            if (mode !is null) {
+                width = mode.w;
+                height = mode.h;
+                this.windowProperties.width = width;
+                this.windowProperties.height = height;
+            }
+        }
+
+        this.window = SDL_CreateWindow(title, width, height, flags);
         if (this.window is null) this.throwSDLError();
-        SDL_RaiseWindow(this.window);
+
+        static if (!isMobile) {
+            SDL_RaiseWindow(this.window);
+        }
     }
 
     public void createRenderer() {
@@ -279,7 +373,7 @@ public class BraceRenderer {
         SDL_SetRenderTarget(renderer, previous);
     }
 
-    public void renderText(SDL_Renderer* renderer, BoxStyle style, Matrix matrix) {
+    public void renderText(SDL_Renderer* renderer, BoxStyle style, Matrix matrix, float opacity = 1.0f) {
         if (renderer is null || cachedText.length == 0) return;
 
         const frame = style.frame;
@@ -314,7 +408,9 @@ public class BraceRenderer {
         const float right = x + cachedTextWidth;
         const float bottom = y + cachedTextHeight;
 
+        const float op = clamp(opacity, 0.0f, 1.0f);
         SDL_FColor color = toFColor(cachedTextColor);
+        color.a *= op;
         SDL_Vertex[4] quad = [
             SDL_Vertex(matrix.apply(x, y), color, SDL_FPoint(0.0f, 0.0f)),
             SDL_Vertex(matrix.apply(right, y), color, SDL_FPoint(1.0f, 0.0f)),
@@ -445,7 +541,7 @@ public class BraceRenderer {
         }
     }
 
-    private void addBorder(BoxStyle style) {
+    private void addBorder(BoxStyle style, float opacity = 1.0f) {
         const float x = style.frame.beginX;
         const float y = style.frame.beginY;
         const float w = style.frame.width;
@@ -484,10 +580,11 @@ public class BraceRenderer {
             clamp(rTR - max(rightW, topW), 0.0f, maxInnerR),
         ];
 
-        const SDL_FColor topCol = toFColor(style.border.top.color);
-        const SDL_FColor rightCol = toFColor(style.border.right.color);
-        const SDL_FColor bottomCol = toFColor(style.border.bottom.color);
-        const SDL_FColor leftCol = toFColor(style.border.left.color);
+        const float op = clamp(opacity, 0.0f, 1.0f);
+        SDL_FColor topCol = toFColor(style.border.top.color);       topCol.a *= op;
+        SDL_FColor rightCol = toFColor(style.border.right.color);   rightCol.a *= op;
+        SDL_FColor bottomCol = toFColor(style.border.bottom.color); bottomCol.a *= op;
+        SDL_FColor leftCol = toFColor(style.border.left.color);     leftCol.a *= op;
 
         if (hasTop) {
             const float sx0 = x + rTL;
@@ -604,59 +701,112 @@ public class BraceRenderer {
         }
     }
 
-    public void render(SDL_Renderer* renderer, BoxStyle style, Matrix matrix) {
-        if (renderer is null) return;
-
-        const float x = style.frame.beginX;
-        const float y = style.frame.beginY;
-        const float w = style.frame.width;
-        const float h = style.frame.height;
-
+    private void addFill(Frame frame, CornerRadius cornerRadius) {
+        const float x = frame.beginX;
+        const float y = frame.beginY;
+        const float w = frame.width;
+        const float h = frame.height;
         if (w <= 0.0f || h <= 0.0f) return;
+
+        float[4] r = resolveCornerRadii(cornerRadius, w, h);
+        const float rBR = r[0];
+        const float rBL = r[1];
+        const float rTL = r[2];
+        const float rTR = r[3];
+
+        const float topEdgeY = y + max(rTL, rTR);
+        const float bottomEdgeY = y + h - max(rBL, rBR);
+        const float leftEdgeX = x + max(rTL, rBL);
+        const float rightEdgeX = x + w - max(rTR, rBR);
+
+        if (rBR <= 0.0f && rBL <= 0.0f && rTL <= 0.0f && rTR <= 0.0f) {
+            addQuad(x, y, x + w, y + h, solidColor);
+        } else {
+            addQuad(leftEdgeX, topEdgeY, rightEdgeX, bottomEdgeY, solidColor);
+            addQuad(x + rTL, y, x + w - rTR, topEdgeY, solidColor);
+            addQuad(x + rBL, bottomEdgeY, x + w - rBR, y + h, solidColor);
+            addQuad(x, y + rTL, leftEdgeX, y + h - rBL, solidColor);
+            addQuad(rightEdgeX, y + rTR, x + w, y + h - rBR, solidColor);
+        }
+
+        if (x + w - rTR > x + rTL) addEdgeAa(x + rTL, y, x + w - rTR, y, 0.0f, -1.0f);
+        if (x + w - rBR > x + rBL) addEdgeAa(x + w - rBR, y + h, x + rBL, y + h, 0.0f, 1.0f);
+        if (y + h - rBR > y + rTR) addEdgeAa(x + w, y + rTR, x + w, y + h - rBR, 1.0f, 0.0f);
+        if (y + h - rBL > y + rTL) addEdgeAa(x, y + h - rBL, x, y + rTL, -1.0f, 0.0f);
+
+        float[4] cx = [x + w - rBR, x + rBL, x + rTL, x + w - rTR];
+        float[4] cy = [y + h - rBR, y + h - rBL, y + rTL, y + rTR];
+
+        for (int c = 0; c < 4; ++c) {
+            if (r[c] <= 0.0f) continue;
+            if (cachedCornerType == CORNER_RADIUS_TYPE.CUT) addCutCorner(c, cx[c], cy[c], r[c]);
+            else addCurvedCorner(c, cx[c], cy[c], r[c]);
+        }
+    }
+
+    private void addShadow(BoxStyle style, float opacity = 1.0f) {
+        const Shadow shadow = style.shadow;
+        if (shadow.color.alpha == 0) return;
+
+        const SDL_FColor previousSolid = solidColor;
+        const SDL_FColor previousEdge = edgeOuterColor;
+        const float previousAa = cachedAaWidth;
+        scope(exit) {
+            solidColor = previousSolid;
+            edgeOuterColor = previousEdge;
+            cachedAaWidth = previousAa;
+        }
+
+        const float soft = cachedCornerType == CORNER_RADIUS_TYPE.CUT ? 0.0f : max(0.0f, shadow.blur);
+        const float inset = min(soft * 0.5f, min(style.frame.width, style.frame.height) * 0.5f);
+
+        Frame frame = style.frame;
+        frame.beginX += shadow.offsetX + inset;
+        frame.beginY += shadow.offsetY + inset;
+        frame.width -= inset * 2.0f;
+        frame.height -= inset * 2.0f;
+
+        CornerRadius radius = style.cornerRadius;
+        radius.topLeft = max(radius.topLeft, inset);
+        radius.topRight = max(radius.topRight, inset);
+        radius.bottomLeft = max(radius.bottomLeft, inset);
+        radius.bottomRight = max(radius.bottomRight, inset);
+
+        const float op = clamp(opacity, 0.0f, 1.0f);
+        solidColor = toFColor(shadow.color);
+        solidColor.a *= op;
+        edgeOuterColor = SDL_FColor(solidColor.r, solidColor.g, solidColor.b, 0.0f);
+        cachedAaWidth = max(previousAa, soft);
+
+        addFill(frame, radius);
+    }
+
+    public void render(SDL_Renderer* renderer, BoxStyle style, Matrix matrix, float opacity = 1.0f) {
+        if (renderer is null) return;
+        if (style.frame.width <= 0.0f || style.frame.height <= 0.0f) return;
+
+        const float op = clamp(opacity, 0.0f, 1.0f);
+        if (op <= 0.0f) return;
 
         verts.length = 0;
         verts.assumeSafeAppend();
         indices.length = 0;
         indices.assumeSafeAppend();
 
-        if (baseAlpha > 0.0f) {
-            float[4] r = resolveCornerRadii(style.cornerRadius, w, h);
-            const float rBR = r[0];
-            const float rBL = r[1];
-            const float rTL = r[2];
-            const float rTR = r[3];
-
-            const float topEdgeY = y + max(rTL, rTR);
-            const float bottomEdgeY = y + h - max(rBL, rBR);
-            const float leftEdgeX = x + max(rTL, rBL);
-            const float rightEdgeX = x + w - max(rTR, rBR);
-
-            if (rBR <= 0.0f && rBL <= 0.0f && rTL <= 0.0f && rTR <= 0.0f) {
-                addQuad(x, y, x + w, y + h, solidColor);
-            } else {
-                addQuad(leftEdgeX, topEdgeY, rightEdgeX, bottomEdgeY, solidColor);
-                addQuad(x + rTL, y, x + w - rTR, topEdgeY, solidColor);
-                addQuad(x + rBL, bottomEdgeY, x + w - rBR, y + h, solidColor);
-                addQuad(x, y + rTL, leftEdgeX, y + h - rBL, solidColor);
-                addQuad(rightEdgeX, y + rTR, x + w, y + h - rBR, solidColor);
-            }
-
-            if (x + w - rTR > x + rTL) addEdgeAa(x + rTL, y, x + w - rTR, y, 0.0f, -1.0f);
-            if (x + w - rBR > x + rBL) addEdgeAa(x + w - rBR, y + h, x + rBL, y + h, 0.0f, 1.0f);
-            if (y + h - rBR > y + rTR) addEdgeAa(x + w, y + rTR, x + w, y + h - rBR, 1.0f, 0.0f);
-            if (y + h - rBL > y + rTL) addEdgeAa(x, y + h - rBL, x, y + rTL, -1.0f, 0.0f);
-
-            float[4] cx = [x + w - rBR, x + rBL, x + rTL, x + w - rTR];
-            float[4] cy = [y + h - rBR, y + h - rBL, y + rTL, y + rTR];
-
-            for (int c = 0; c < 4; ++c) {
-                if (r[c] <= 0.0f) continue;
-                if (cachedCornerType == CORNER_RADIUS_TYPE.CUT) addCutCorner(c, cx[c], cy[c], r[c]);
-                else addCurvedCorner(c, cx[c], cy[c], r[c]);
-            }
+        const SDL_FColor prevSolid = solidColor;
+        const SDL_FColor prevEdge = edgeOuterColor;
+        scope(exit) {
+            solidColor = prevSolid;
+            edgeOuterColor = prevEdge;
         }
 
-        addBorder(style);
+        addShadow(style, op);
+        if (baseAlpha > 0.0f) {
+            solidColor.a *= op;
+            edgeOuterColor.a *= op;
+            addFill(style.frame, style.cornerRadius);
+        }
+        addBorder(style, op);
 
         if (verts.length == 0 || indices.length == 0) return;
 
@@ -674,15 +824,45 @@ public class BraceRenderer {
 
 public class BraceApplication : WrapperView {
     protected Viewport viewport;
-    protected WindowProperties windowProperties;
-    protected View[] overlays;
     private PointerRouter pointerRouter;
+    private View[] _overlays;
+    private WindowProperties _windowProperties;
 
-    public this(WindowProperties windowProperties, View child = null, View[] overlays = null) {
-        super(child);
-        this.windowProperties = windowProperties;
-        this.overlays = overlays.dup;
+    public static int width = 0;
+    public static int height = 0;
+
+    public WindowProperties windowProperties() {
+        return WindowProperties();
+    }
+
+    public this() {
+        this._windowProperties = this.windowProperties();
+        BraceApplication.width = _windowProperties.width;
+        BraceApplication.height = _windowProperties.height;
+        super(this.content());
+        this._overlays = this.overlays();
         this.pointerRouter = new PointerRouter();
+        this.setApplication(this);    
+        foreach (overlay; this._overlays) {
+            if (overlay !is null) overlay.setApplication(this);
+        }
+    }
+
+    public This overlays(this This)(View[] overlays...) {
+        this._overlays = overlays.dup;
+        return cast(This) this;
+    }
+
+    public View[] overlays() {
+        return [];
+    }
+
+    public int windowWidth() const @safe @nogc pure nothrow {
+        return this._windowProperties.width;
+    }
+
+    public int windowHeight() const @safe @nogc pure nothrow {
+        return this._windowProperties.height;
     }
 
     public void delegate(float deltaSeconds) onFrame;
@@ -701,17 +881,21 @@ public class BraceApplication : WrapperView {
     public float renderTimeMs() const @safe @nogc pure nothrow { return this.lastRenderMs; }
 
     public void addOverlay(View overlay) {
-        if (overlay !is null) this.overlays ~= overlay;
+        if (overlay is null) return;
+        overlay.setApplication(this);
+        this._overlays ~= overlay;
     }
 
     public void removeOverlay(View overlay) {
-        this.overlays = this.overlays.filter!(o => o !is overlay).array;
+        this._overlays = this._overlays.filter!(o => o !is overlay).array;
     }
 
     public void runApplication() {
         this.calculate();
+        BraceApplication.width = this._windowProperties.width;
+        BraceApplication.height = this._windowProperties.height;
         this.viewport = new Viewport();
-        this.viewport.setWindowProperties(this.windowProperties);
+        this.viewport.setWindowProperties(this._windowProperties);
         this.viewport.setRendererLoopCallback((SDL_Renderer* renderer, SDL_Event event) {
             this.rendererLoopCallback(renderer, event);
         });
@@ -735,11 +919,11 @@ public class BraceApplication : WrapperView {
         const ulong freq = SDL_GetPerformanceFrequency();
         const float invFreqMs = 1000.0f / cast(float)freq;
 
-        auto constraints = BoxConstraints(0.0f, 0.0f, this.windowProperties.width, this.windowProperties.height);
+        auto constraints = BoxConstraints(0.0f, 0.0f, this._windowProperties.width, this._windowProperties.height);
 
         const ulong l0 = SDL_GetPerformanceCounter();
         this.layoutRoot(this, constraints);
-        foreach (overlay; this.overlays) {
+        foreach (overlay; this._overlays) {
             this.layoutRoot(overlay, constraints);
         }
         const ulong l1 = SDL_GetPerformanceCounter();
@@ -747,7 +931,7 @@ public class BraceApplication : WrapperView {
 
         const ulong s0 = SDL_GetPerformanceCounter();
         this.styleRoot(this);
-        foreach (overlay; this.overlays) {
+        foreach (overlay; this._overlays) {
             this.styleRoot(overlay);
         }
         const ulong s1 = SDL_GetPerformanceCounter();
@@ -766,14 +950,16 @@ public class BraceApplication : WrapperView {
             }
 
             if (event.type == SDL_EVENT_WINDOW_RESIZED) {
-                this.windowProperties.width = event.window.data1;
-                this.windowProperties.height = event.window.data2;
+                this._windowProperties.width = event.window.data1;
+                this._windowProperties.height = event.window.data2;
+                BraceApplication.width = event.window.data1;
+                BraceApplication.height = event.window.data2;
             }
 
-            View[] roots = [cast(View) this] ~ this.overlays;
+            View[] roots = [cast(View) this] ~ this._overlays;
             this.pointerRouter.handle(event, roots);
 
-            foreach_reverse (overlay; this.overlays) {
+            foreach_reverse (overlay; this._overlays) {
                 overlay.runEachEventWithContent(event);
             }
             this.runEachEventWithContent(event);
@@ -784,7 +970,7 @@ public class BraceApplication : WrapperView {
         this.lastTicks = ticks;
 
         this.runEachFrameWithContent(renderer);
-        foreach (overlay; this.overlays) {
+        foreach (overlay; this._overlays) {
             overlay.runEachFrameWithContent(renderer);
         }
 
@@ -797,7 +983,7 @@ public class BraceApplication : WrapperView {
         this.lastFrameMs = cast(float)(f1 - f0) * invFreqMs;
 
         this.runEachAnimationForEachChild(SDL_GetTicks());
-        foreach (overlay; this.overlays) {
+        foreach (overlay; this._overlays) {
             overlay.runEachAnimationForEachChild(SDL_GetTicks());
         }
 
@@ -812,7 +998,7 @@ public class BraceApplication : WrapperView {
         const ulong r0 = SDL_GetPerformanceCounter();
         SDL_RenderClear(renderer);
         this.renderTree(renderer, Matrix.init);
-        foreach (overlay; this.overlays) {
+        foreach (overlay; this._overlays) {
             overlay.renderTree(renderer, Matrix.init);
         }
         SDL_RenderPresent(renderer);
@@ -869,6 +1055,13 @@ public struct Border {
     public BorderSide left;
 }
 
+public struct Shadow {
+    public Color color = Color(0, 0, 0, 0);
+    public float offsetX = 0.0f;
+    public float offsetY = 0.0f;
+    public float blur = 0.0f;
+}
+
 private float sgnf(float v) {
     if (v > 0.0f) return 1.0f;
     if (v < 0.0f) return -1.0f;
@@ -886,6 +1079,7 @@ public struct Transform {
     public float scaleY = 1.0f;
     public float transformX = 0.0f;
     public float transformY = 0.0f;
+    public float opacity = 1.0f;
 }
 
 public struct Matrix {
@@ -927,7 +1121,7 @@ public struct Matrix {
     }
 }
 
-public enum AXIS { HORIZONTAL, VERTICAL }
+public enum AXIS { HORIZONTAL, VERTICAL, STACK }
 
 public enum MAIN_ALIGNMENT { START, CENTER, END, SPACE_BETWEEN, SPACE_AROUND, SPACE_EVENLY }
 
@@ -1147,6 +1341,7 @@ public struct BoxStyle {
     public TEXT_ALIGN textAlign = TEXT_ALIGN.LEFT;
     public Spacing padding;
     public Transform transform;
+    public Shadow shadow;
 }
 
 private mixin template BorderFluent(string target, string member) {
@@ -1234,6 +1429,34 @@ public abstract class StyleBuilder {
 
     public This horizontal(this This)() @safe @nogc pure nothrow {
         layoutStyle.direction = AXIS.HORIZONTAL;
+        return cast(This) this;
+    }
+
+    public This stack(this This)() @safe @nogc pure nothrow {
+        layoutStyle.direction = AXIS.STACK;
+        return cast(This) this;
+    }
+
+    public @property Shadow shadow() const @safe @nogc pure nothrow {
+        return boxStyle.shadow;
+    }
+
+    public @property This shadow(this This)(Shadow value) @safe @nogc pure nothrow {
+        boxStyle.shadow = value;
+        return cast(This) this;
+    }
+
+    public This shadow(this This)(Color color, float offsetX, float offsetY, float blur = 0.0f) @safe @nogc pure nothrow {
+        boxStyle.shadow = Shadow(color, offsetX, offsetY, blur);
+        return cast(This) this;
+    }
+
+    public @property float opacity() const @safe @nogc pure nothrow {
+        return boxStyle.transform.opacity;
+    }
+
+    public @property This opacity(this This)(float value) @safe @nogc pure nothrow {
+        boxStyle.transform.opacity = value;
         return cast(This) this;
     }
 
@@ -1623,6 +1846,7 @@ public interface IView {
 public class View : StyleBuilder, IView {
     protected BraceRenderer braceRenderer;
     public View parentReference;
+    public BraceApplication appReference;
 
     private bool arranged = false;
     private bool measured = false;
@@ -1645,6 +1869,18 @@ public class View : StyleBuilder, IView {
     public This setReference(this This, T)(ref T target) if (is(This : T)) {
         target = cast(This) this;
         return cast(This) this;
+    }
+
+    public BraceApplication application() {
+        return this.appReference;
+    }
+
+    public void setApplication(BraceApplication app) {
+        if (this.appReference is app) return;
+        this.appReference = app;
+        this.eachChild((View child) {
+            if (child !is null) child.setApplication(app);
+        });
     }
 
     public T parentAs(T)() {
@@ -1779,17 +2015,18 @@ public class View : StyleBuilder, IView {
         if (this.parentReference !is null) this.parentReference.markChildDirty();
     }
 
-    public void render(SDL_Renderer* renderer, Matrix matrix) {
-        this.braceRenderer.render(renderer, this.boxStyle, matrix);
+    public void render(SDL_Renderer* renderer, Matrix matrix, float opacity = 1.0f) {
+        this.braceRenderer.render(renderer, this.boxStyle, matrix, opacity);
     }
 
-    public void renderTree(SDL_Renderer* renderer, Matrix parent) {
+    public void renderTree(SDL_Renderer* renderer, Matrix parent, float parentOpacity = 1.0f) {
         const frame = this.boxStyle.frame;
         Matrix matrix = parent.multiply(Matrix.around(this.boxStyle.transform,
             frame.beginX + frame.width * 0.5f, frame.beginY + frame.height * 0.5f));
+        const float worldOpacity = parentOpacity * clamp(this.boxStyle.transform.opacity, 0.0f, 1.0f);
         this.worldMatrix = matrix;
-        this.render(renderer, matrix);
-        this.eachChild((View child) { child.renderTree(renderer, matrix); });
+        this.render(renderer, matrix, worldOpacity);
+        this.eachChild((View child) { child.renderTree(renderer, matrix, worldOpacity); });
     }
 
     public void move(float dx, float dy) {
@@ -2033,14 +2270,16 @@ public class WrapperView : View {
         float childMinW = 0.0f;
         float childMinH = 0.0f;
 
-        if (this.layoutStyle.crossAlignment == CROSS_ALIGNMENT.STRETCH) {
-            if (isHorizontal && boxConstraints.maxHeight.isFinite
-                && isNaN(this.child.layoutStyle.height) && isNaN(this.child.layoutStyle.percentHeight)) {
-                childMinH = boxConstraints.maxHeight;
-            } else if (!isHorizontal && boxConstraints.maxWidth.isFinite
-                && isNaN(this.child.layoutStyle.width) && isNaN(this.child.layoutStyle.percentWidth)) {
-                childMinW = boxConstraints.maxWidth;
-            }
+        immutable bool isStack = this.layoutStyle.direction == AXIS.STACK;
+        immutable bool stretched = this.layoutStyle.crossAlignment == CROSS_ALIGNMENT.STRETCH;
+
+        if (stretched && !isHorizontal && boxConstraints.maxWidth.isFinite
+            && isNaN(this.child.layoutStyle.width) && isNaN(this.child.layoutStyle.percentWidth)) {
+            childMinW = boxConstraints.maxWidth;
+        }
+        if (stretched && (isHorizontal || isStack) && boxConstraints.maxHeight.isFinite
+            && isNaN(this.child.layoutStyle.height) && isNaN(this.child.layoutStyle.percentHeight)) {
+            childMinH = boxConstraints.maxHeight;
         }
 
         immutable Frame childFrame = this.child.calculateOwnFrame(beginX, beginY,
@@ -2172,6 +2411,9 @@ public class GroupView : View {
     public void addChild(View child) {
         if (child is null) return;
         child.parentReference = this;
+        if (this.appReference !is null) {
+            child.setApplication(this.appReference);
+        }
         this.children ~= child;
         this.markLayoutDirty();
     }
@@ -2200,6 +2442,10 @@ public class GroupView : View {
         }
         if (ordered.length == 0) {
             return Frame(beginX, beginY, 0.0f, 0.0f);
+        }
+
+        if (this.layoutStyle.direction == AXIS.STACK) {
+            return this.calculateStackFrame(ordered, beginX, beginY, boxConstraints);
         }
 
         immutable bool isHorizontal = (this.layoutStyle.direction == AXIS.HORIZONTAL);
@@ -2427,6 +2673,59 @@ public class GroupView : View {
         }
     }
 
+    private Frame calculateStackFrame(View[] ordered, float beginX, float beginY, BoxConstraints boxConstraints) {
+        immutable bool stretched = this.layoutStyle.crossAlignment == CROSS_ALIGNMENT.STRETCH;
+        Frame[] frames;
+        frames.reserve(ordered.length);
+
+        float finalW = boxConstraints.minWidth;
+        float finalH = boxConstraints.minHeight;
+
+        foreach (child; ordered) {
+            float childMinW = 0.0f;
+            float childMinH = 0.0f;
+
+            if (stretched && boxConstraints.maxWidth.isFinite
+                && isNaN(child.layoutStyle.width) && isNaN(child.layoutStyle.percentWidth)) {
+                childMinW = boxConstraints.maxWidth;
+            }
+            if (stretched && boxConstraints.maxHeight.isFinite
+                && isNaN(child.layoutStyle.height) && isNaN(child.layoutStyle.percentHeight)) {
+                childMinH = boxConstraints.maxHeight;
+            }
+
+            immutable Frame childFrame = child.calculateOwnFrame(beginX, beginY,
+                BoxConstraints(childMinW, childMinH, boxConstraints.maxWidth, boxConstraints.maxHeight));
+
+            frames ~= childFrame;
+            finalW = max(finalW, childFrame.width);
+            finalH = max(finalH, childFrame.height);
+        }
+
+        foreach (i, child; ordered) {
+            child.move(
+                this.computeSingleLineCrossOffset(finalW, frames[i].width),
+                this.computeStackMainOffset(finalH, frames[i].height));
+        }
+
+        return Frame(beginX, beginY, finalW, finalH);
+    }
+
+    private float computeStackMainOffset(float groupSize, float childSize) const {
+        immutable float free = max(0.0f, groupSize - childSize);
+        final switch (this.layoutStyle.mainAlignment) {
+            case MAIN_ALIGNMENT.START:
+                return 0.0f;
+            case MAIN_ALIGNMENT.CENTER:
+            case MAIN_ALIGNMENT.SPACE_BETWEEN:
+            case MAIN_ALIGNMENT.SPACE_AROUND:
+            case MAIN_ALIGNMENT.SPACE_EVENLY:
+                return free * 0.5f;
+            case MAIN_ALIGNMENT.END:
+                return free;
+        }
+    }
+
     private float computeSingleLineCrossOffset(float groupCrossSize, float childCrossSize) {
         immutable float freeCross = max(0.0f, groupCrossSize - childCrossSize);
         final switch (this.layoutStyle.crossAlignment) {
@@ -2464,20 +2763,22 @@ public class Label : LeafView {
         this.braceRenderer.calculateText(this.text, this.scale, this.textColor);
     }
 
-    public void setText(string value) {
-        if (value == this.text) return;
-        this.text = value;
-        this.markStyleDirty();
-        this.markLayoutDirty();
+    public This setText(this This)(string value) {
+        This self = cast(This) this;
+        if (value == this.text) return self;
+        self.text = value;
+        self.markStyleDirty();
+        self.markLayoutDirty();
+        return self;
     }
 
     public string getText() {
         return this.text;
     }
 
-    public override void render(SDL_Renderer* renderer, Matrix matrix) {
-        super.render(renderer, matrix);
-        this.braceRenderer.renderText(renderer, this.boxStyle, matrix);
+    public override void render(SDL_Renderer* renderer, Matrix matrix, float opacity = 1.0f) {
+        super.render(renderer, matrix, opacity);
+        this.braceRenderer.renderText(renderer, this.boxStyle, matrix, opacity);
     }
 }
 
@@ -2648,6 +2949,7 @@ public class GestureDetector : WrapperView {
     private void delegate(PointerEvent) onHoverOutHandler;
 
     private bool onDragHasHandler = false;
+    private bool onTapHasHandler = false;
 
     public GestureDetector onPressIn(void delegate(PointerEvent event, GestureDetector self) cb) {
         this.onPressInHandler = cb is null ? null : (PointerEvent e) { cb(e, this); };
@@ -2659,6 +2961,7 @@ public class GestureDetector : WrapperView {
     }
     public GestureDetector onTap(void delegate(PointerEvent event, GestureDetector self) cb) {
         this.onTapHandler = cb is null ? null : (PointerEvent e) { cb(e, this); };
+        this.onTapHasHandler = (cb !is null);
         return this;
     }
     public GestureDetector onLongPress(void delegate(PointerEvent event, GestureDetector self) cb) {
@@ -2710,6 +3013,7 @@ public class GestureDetector : WrapperView {
 
     protected bool canInteractOverride() { return true; }
     protected bool hasDragOverride() const { return false; }
+    protected bool hasTapOverride() const { return false; }
     protected void onPressIn(PointerEvent event) {}
     protected void onPressOut(PointerEvent event) {}
     protected void onTap(PointerEvent event) {}
@@ -2772,8 +3076,9 @@ public class GestureDetector : WrapperView {
 
                 const bool hadDrag = this.dragOccurred
                     && (this.onDragHasHandler || this.hasDragOverride());
+                const bool hasTap = this.onTapHasHandler || this.hasTapOverride();
                 const bool tapped = this.pressed && event.inside
-                    && !this.longPressFired && !hadDrag;
+                    && !hadDrag && (!this.longPressFired || hasTap);
 
                 this.tracking = false;
                 this.dragging = false;
@@ -2820,8 +3125,10 @@ public class GestureDetector : WrapperView {
             if (!this.dragging && !this.longPressFired
                 && SDL_GetTicks() - this.startEvent.time >= this.longPressMillis) {
                 this.longPressFired = true;
-                this.onLongPress(this.lastEvent);
-                this.emit(this.onLongPressHandler, this.lastEvent);
+                if (!this.onTapHasHandler && !this.hasTapOverride()) {
+                    this.onLongPress(this.lastEvent);
+                    this.emit(this.onLongPressHandler, this.lastEvent);
+                }
             }
         }
         super.runEachFrameWithContent(renderer);
