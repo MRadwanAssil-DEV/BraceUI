@@ -5,7 +5,7 @@
 		"mradwan_assil"
 	],
 	"copyright": "Copyright © 2026, mradwan_assil",
-	"name": "glintui",
+	"name": "argon-ui",
 	"targetType": "library",
 	"subPackages": [
 		"./cli/"

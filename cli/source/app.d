@@ -1,4 +1,4 @@
-module glint_cli;
+module argon_cli;
 
 import std.file : exists, mkdirRecurse, readText, write;
 import std.json : JSONValue, parseJSON;
@@ -11,14 +11,14 @@ int main(string[] args)
 {
     if (args.length != 3 || args[1] != "new")
     {
-        stderr.writeln("Usage: glint new <project_name>");
+        stderr.writeln("Usage: argon new <project_name>");
         return 1;
     }
 
     string projectDir = args[2].strip;
     if (projectDir.length == 0)
     {
-        stderr.writeln("Usage: glint new <project_name>");
+        stderr.writeln("Usage: argon new <project_name>");
         return 1;
     }
 
@@ -49,14 +49,14 @@ int main(string[] args)
         : JSONValue(string[string].init);
 
     root.object["name"] = JSONValue(pkgName);
-    root.object["description"] = JSONValue("GlintUI application");
+    root.object["description"] = JSONValue("ArgonUI application");
     root.object["targetType"] = JSONValue("executable");
     root.object["sourcePaths"] = JSONValue([JSONValue("source"), JSONValue("index")]);
     root.object["importPaths"] = JSONValue([JSONValue("source"), JSONValue("index")]);
     root.object["mainSourceFile"] = JSONValue("index/entry.d");
 
     JSONValue deps = JSONValue(string[string].init);
-    deps.object["glintui"] = JSONValue("*");
+    deps.object["argonui"] = JSONValue("*");
     root.object["dependencies"] = deps;
 
     root.object["versions"] = JSONValue([JSONValue("SDL_3_4")]);
@@ -69,7 +69,7 @@ int main(string[] args)
 
     string entryD = `module entry;
 
-import glintui;
+import argonui;
 static import EntryMod = app;
 
 version (Android)
@@ -98,12 +98,12 @@ else
 
     string appD = `module app;
 
-import glintui;
+import argonui;
 
 @EntryPoint
-class BasicText : GlintApplication {
+class BasicText : ArgonApplication {
     override View content() {
-        return new Label("Welcome, GlintUI")
+        return new Label("Welcome, ArgonUI")
             .textAlign(TEXT_ALIGN.CENTER)
             .stretch();
     }

@@ -1,4 +1,4 @@
-module glintui;
+module argonui;
 
 import std.conv : to;
 
@@ -64,7 +64,7 @@ void runEntryPoint(alias Mod)()
 
 public struct WindowProperties {
     public bool isRunning = false;
-    public string title = "GlintUI";
+    public string title = "ArgonUI";
     public int height = 800;
     public int width = 600;
     public uint targetFPS = 120;
@@ -195,7 +195,7 @@ public class Viewport {
     }
 }
 
-public class GlintRenderer {
+public class ArgonRenderer {
     private CORNER_RADIUS_TYPE cachedCornerType = CORNER_RADIUS_TYPE.SQUIRCLE;
     private float cachedExponent = 2.0f / 2.6f;
     private float cachedAaWidth = 0.8f;
@@ -799,7 +799,7 @@ public class GlintRenderer {
     }
 }
 
-public class GlintApplication : WrapperView {
+public class ArgonApplication : WrapperView {
     protected Viewport viewport;
     private PointerRouter pointerRouter;
     private View[] _overlays;
@@ -814,8 +814,8 @@ public class GlintApplication : WrapperView {
 
     public this() {
         this._windowProperties = this.windowProperties();
-        GlintApplication.width = _windowProperties.width;
-        GlintApplication.height = _windowProperties.height;
+        ArgonApplication.width = _windowProperties.width;
+        ArgonApplication.height = _windowProperties.height;
         super(this.content());
         this._overlays = this.overlays();
         this.pointerRouter = new PointerRouter();
@@ -869,8 +869,8 @@ public class GlintApplication : WrapperView {
 
     public void runApplication() {
         this.calculate();
-        GlintApplication.width = this._windowProperties.width;
-        GlintApplication.height = this._windowProperties.height;
+        ArgonApplication.width = this._windowProperties.width;
+        ArgonApplication.height = this._windowProperties.height;
         this.viewport = new Viewport();
         this.viewport.setWindowProperties(this._windowProperties);
         this.viewport.setRendererLoopCallback((SDL_Renderer* renderer, SDL_Event event) {
@@ -929,8 +929,8 @@ public class GlintApplication : WrapperView {
             if (event.type == SDL_EVENT_WINDOW_RESIZED) {
                 this._windowProperties.width = event.window.data1;
                 this._windowProperties.height = event.window.data2;
-                GlintApplication.width = event.window.data1;
-                GlintApplication.height = event.window.data2;
+                ArgonApplication.width = event.window.data1;
+                ArgonApplication.height = event.window.data2;
             }
 
             View[] roots = [cast(View) this] ~ this._overlays;
@@ -1970,9 +1970,9 @@ public interface IView {
 }
 
 public class View : StyleBuilder, IView {
-    protected GlintRenderer glintRenderer;
+    protected ArgonRenderer argonRenderer;
     public View parentReference;
-    public GlintApplication appReference;
+    public ArgonApplication appReference;
 
     private bool arranged = false;
     private bool measured = false;
@@ -1997,11 +1997,11 @@ public class View : StyleBuilder, IView {
         return cast(This) this;
     }
 
-    public GlintApplication application() {
+    public ArgonApplication application() {
         return this.appReference;
     }
 
-    public void setApplication(GlintApplication app) {
+    public void setApplication(ArgonApplication app) {
         if (this.appReference is app) return;
         this.appReference = app;
         this.eachChild((View child) {
@@ -2099,7 +2099,7 @@ public class View : StyleBuilder, IView {
     }
 
     public void calculateRendererBoxStyle() {
-        this.glintRenderer.calculateRenderStyle(this.boxStyle);
+        this.argonRenderer.calculateRenderStyle(this.boxStyle);
     }
 
     public void updateStyles() {
@@ -2112,7 +2112,7 @@ public class View : StyleBuilder, IView {
     }
 
     public this() {
-        this.glintRenderer = new GlintRenderer();
+        this.argonRenderer = new ArgonRenderer();
     }
 
     public void eachChild(scope void delegate(View child) visit) {}
@@ -2142,7 +2142,7 @@ public class View : StyleBuilder, IView {
     }
 
     public void render(SDL_Renderer* renderer, Matrix matrix, float opacity = 1.0f) {
-        this.glintRenderer.render(renderer, this.boxStyle, matrix, opacity);
+        this.argonRenderer.render(renderer, this.boxStyle, matrix, opacity);
     }
 
     public void renderTree(SDL_Renderer* renderer, Matrix parent, float parentOpacity = 1.0f) {
@@ -2880,13 +2880,13 @@ public class Label : LeafView {
 
     public override Frame calculateContentFrame(float beginX, float beginY, BoxConstraints boxConstraints) {
         return Frame(beginX, beginY,
-            this.glintRenderer.measureTextWidth(this.text, this.scale),
-            this.glintRenderer.measureTextHeight(this.text, this.scale));
+            this.argonRenderer.measureTextWidth(this.text, this.scale),
+            this.argonRenderer.measureTextHeight(this.text, this.scale));
     }
 
     public override void calculateRendererBoxStyle() {
         super.calculateRendererBoxStyle();
-        this.glintRenderer.calculateText(this.text, this.scale, this.textColor);
+        this.argonRenderer.calculateText(this.text, this.scale, this.textColor);
     }
 
     public This setText(this This)(string value) {
@@ -2904,7 +2904,7 @@ public class Label : LeafView {
 
     public override void render(SDL_Renderer* renderer, Matrix matrix, float opacity = 1.0f) {
         super.render(renderer, matrix, opacity);
-        this.glintRenderer.renderText(renderer, this.boxStyle, matrix, opacity);
+        this.argonRenderer.renderText(renderer, this.boxStyle, matrix, opacity);
     }
 }
 

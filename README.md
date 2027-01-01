@@ -1,6 +1,6 @@
-# GlintUI
+# ArgonUI
 
-GlintUI is a small declarative-style UI framework for D, built on SDL3. It represents an interface as a tree of `View` objects. Views measure and arrange their children, render through SDL, receive pointer input, and can own animations.
+ArgonUI is a small declarative-style UI framework for D, built on SDL3. It represents an interface as a tree of `View` objects. Views measure and arrange their children, render through SDL, receive pointer input, and can own animations.
 
 > Targeting **Skia** Renderer and over **200 Component** 
 
@@ -22,7 +22,7 @@ GlintUI is a small declarative-style UI framework for D, built on SDL3. It repre
 - [Lifecycle and frame pipeline](#lifecycle-and-frame-pipeline)
 - [References and `setReference`](#references-and-setreference)
 - [API reference](#api-reference)
-- [Extending GlintUI](#extending-glintui)
+- [Extending ArgonUI](#extending-argonui)
 - [Current limitations and implementation notes](#current-limitations-and-implementation-notes)
 
 ## Requirements
@@ -30,7 +30,7 @@ GlintUI is a small declarative-style UI framework for D, built on SDL3. It repre
 - D
 - SDL3
 - Bindings provided by `bindbc-sdl`
-- The GlintUI package
+- The ArgonUI package
 
 The package imports SDL through `bindbc.sdl`. SDL3 must be available to the application at runtime. Depending on the platform and how `bindbc-sdl` is configured, the SDL loader may need to be available as well.
 
@@ -49,7 +49,7 @@ my-project/
 
 to create a project
 ```bash
-dub run glintui:cli -- new <project_name>
+dub run argon:cli -- new <project_name>
 ```
 
 Keep application/UI implementation in `source/app.d`. The entry file `index/entry.d` is the bootstrap and is responsible for invoking the entry-point discovery function. Do not put a second `main()` in `app.d`.
@@ -59,7 +59,7 @@ The `@EntryPoint` type must be visible in the module passed to `runEntryPoint`. 
 ### `index/entry.d`
 
 ```d
-import glintui;
+import argonui;
 
 void main() {
     runEntryPoint!(app)();
@@ -73,12 +73,12 @@ Here, `app` is the module containing the application class. Make sure the module
 ```d
 module app;
 
-import glintui;
+import argonui;
 
 @EntryPoint
-class MyApplication : GlintApplication {
+class MyApplication : ArgonApplication {
     override View content() {
-        return new Label("Hello, GlintUI!")
+        return new Label("Hello, ArgonUI!")
             .size(260, 48)
             .centerBoth;
     }
@@ -89,13 +89,13 @@ class MyApplication : GlintApplication {
 
 ## Installation and project creation
 
-If the GlintUI package exposes the CLI described by the project setup, create a project with:
+If the ArgonUI package exposes the CLI described by the project setup, create a project with:
 
 ```bash
-dub run glintui:cli -- new my-project
+dub run argonui:cli -- new my-project
 ```
 
-Then inspect the generated DUB configuration and ensure that SDL3 and GlintUI are configured for your platform.
+Then inspect the generated DUB configuration and ensure that SDL3 and ArgonUI are configured for your platform.
 
 ## Your first application
 
@@ -104,14 +104,14 @@ The smallest useful application consists of an entry-point class and a root view
 ```d
 module app;
 
-import glintui;
+import argonui;
 
 @EntryPoint
-class HelloApplication : GlintApplication
+class HelloApplication : ArgonApplication
 {
     override View content()
     {
-        return new Label("Hello, GlintUI!");
+        return new Label("Hello, ArgonUI!");
     }
 }
 ```
@@ -136,7 +136,7 @@ override View content()
 override View content() {
     return new GroupView(
         new Label("Welcome"),
-        new Label("This is GlintUI.")
+        new Label("This is ArgonUI.")
     )
     .vertical
     .padding(20)
@@ -155,7 +155,7 @@ override View content() {
 
 ```d
 @EntryPoint
-class MyApplication : GlintApplication {
+class MyApplication : ArgonApplication {
     override View content() {
         return new Label("Running");
     }
@@ -172,20 +172,20 @@ The template `FindMainActivity` inspects `__traits(allMembers, app)` and selects
 
 `runEntryPoint` constructs that class and calls `runApplication()`.
 
-### `GlintApplication`
+### `ArgonApplication`
 
-`GlintApplication` is the application/root manager. Override `content()` to provide the main view tree. Override `overlays()` when you need top-level views rendered above the main content. Override `windowProperties()` to customize the window.
+`ArgonApplication` is the application/root manager. Override `content()` to provide the main view tree. Override `overlays()` when you need top-level views rendered above the main content. Override `windowProperties()` to customize the window.
 
 ```d
 @EntryPoint
-class MyApplication : GlintApplication {
+class MyApplication : ArgonApplication {
     override View content() {
         return new Label("Main content");
     }
 
     override WindowProperties windowProperties() {
         WindowProperties properties;
-        properties.title = "My GlintUI App";
+        properties.title = "My ArgonUI App";
         properties.width = 900;
         properties.height = 600;
         properties.targetFPS = 120;
@@ -194,14 +194,14 @@ class MyApplication : GlintApplication {
 }
 ```
 
-The source's default `WindowProperties` values are title `"GlintUI"`, width `600`, height `800`, and `targetFPS = 120`. The current render loop enables VSync; it does not read `targetFPS`.
+The source's default `WindowProperties` values are title `"ArgonUI"`, width `600`, height `800`, and `targetFPS = 120`. The current render loop enables VSync; it does not read `targetFPS`.
 
 ## The view tree
 
 Every visible UI element is a `View`. The application is the root of the main view tree. A view can have zero, one, or multiple children depending on its class.
 
 ```text
-GlintApplication
+ArgonApplication
 └── content()
     └── GroupView
         ├── Label
@@ -222,7 +222,7 @@ The core types are:
 | `GroupView` | A view with multiple children |
 | `Label` | Text view; currently rendered with SDL debug text |
 | `GestureDetector` | Wrapper view that recognizes pointer gestures |
-| `GlintApplication` | Application root and lifecycle manager |
+| `ArgonApplication` | Application root and lifecycle manager |
 
 ### `StyleBuilder`
 
@@ -324,7 +324,7 @@ string current = label.getText();
 
 ## Layout and sizing
 
-GlintUI uses a constraint-based layout pass:
+ArgonUI uses a constraint-based layout pass:
 
 1. A parent passes `BoxConstraints` down to a child.
 2. The child calculates its own desired size and content size.
@@ -812,7 +812,7 @@ Overlays are separate root views rendered above the main content tree. They are 
 
 ```d
 @EntryPoint
-class MyApplication : GlintApplication {
+class MyApplication : ArgonApplication {
     override View content() {
         return new Label("Main screen");
     }
@@ -877,16 +877,16 @@ The window manager's rendering loop uses scope-based cleanup. When the loop exit
 
 ### Why references exist
 
-Views form a parent/child tree. `parentReference` points from a child to its parent, while `appReference` points to the owning `GlintApplication`. These references are used for navigating the tree and accessing application context.
+Views form a parent/child tree. `parentReference` points from a child to its parent, while `appReference` points to the owning `ArgonApplication`. These references are used for navigating the tree and accessing application context.
 
 The source exposes:
 
 ```d
 View parentReference;
-GlintApplication appReference;
+ArgonApplication appReference;
 
-GlintApplication application();
-void setApplication(GlintApplication app);
+ArgonApplication application();
+void setApplication(ArgonApplication app);
 T parentAs(T)();
 ```
 
@@ -952,7 +952,7 @@ This section summarizes the public API visible in `package.d`. Fluent properties
 | Field | Type | Default | Meaning |
 |---|---|---:|---|
 | `isRunning` | `bool` | `false` | Loop running state |
-| `title` | `string` | `"GlintUI"` | Window title |
+| `title` | `string` | `"ArgonUI"` | Window title |
 | `height` | `int` | `800` | Window height |
 | `width` | `int` | `600` | Window width |
 | `targetFPS` | `uint` | `120` | Declared target; not currently used by the loop |
@@ -1253,7 +1253,7 @@ Contains `pointer`, `phase`, `x`, `y`, `deltaX`, `deltaY`, `time`, and `inside`.
 
 These are the value types used by the styling API. Construct or assign them using the field/constructor definitions in the package source. Their values are consumed by the renderer to calculate transforms, corner geometry, border geometry, and shadow geometry.
 
-### `GlintRenderer`
+### `ArgonRenderer`
 
 The renderer converts a `BoxStyle` into SDL geometry. The source implementation:
 
@@ -1272,7 +1272,7 @@ Its low-level geometry helpers are implementation details rather than applicatio
 
 Applications normally use `GestureDetector` and do not need to instantiate or call `PointerRouter` directly.
 
-## Extending GlintUI
+## Extending ArgonUI
 
 ### Create a custom Component
 
@@ -1365,7 +1365,7 @@ The following points are important when using the supplied implementation:
 7. **Constructor order:** if an overridden `content()` reads subclass fields, initialize those fields before calling `super()`.
 8. **Gesture method name hiding:** overriding a protected gesture hook can hide the matching fluent callback registration method. Add an alias if both are required.
 9. **Pointer hover:** hover behavior is intended for mouse pointer movement; it is not a substitute for touch input.
-10. **SDL lifecycle:** the window manager owns SDL initialization and cleanup for the application loop. Avoid independently quitting SDL while the GlintUI loop is active.
+10. **SDL lifecycle:** the window manager owns SDL initialization and cleanup for the application loop. Avoid independently quitting SDL while the ArgonUI loop is active.
 
 ---
 
