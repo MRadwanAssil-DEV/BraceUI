@@ -192,3 +192,14 @@ boxHeight                 // () -> float
 boxHeight                 // (float value)
 boxPosition               // (float beginX, float beginY)
 boxSize                   // (float w, float h)
+
+
+# Getting Started
+
+## Requirements
+**SDL3**
+
+## Creating a Project
+```bash
+
+```

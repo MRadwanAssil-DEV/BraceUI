@@ -97,10 +97,8 @@ private void writeIndexEntry(string projectDir, EntryMatch match)
     mkdirRecurse(indexDir);
 
     string entryCode =
-`module index.entry;
-
-import glintui.entrypoint;
-import ` ~ match.moduleName ~ `;
+`import glintui;
+static import EntryMod = app;
 
 version (Android)
 {
@@ -111,7 +109,7 @@ version (Android)
             return 1;
         scope(exit) rt_term();
 
-        runEntryPoint!` ~ match.moduleName ~ `();
+        runEntryPoint!EntryMod();
         return 0;
     }
 }
@@ -119,7 +117,7 @@ else
 {
     void main()
     {
-        runEntryPoint!` ~ match.moduleName ~ `();
+        runEntryPoint!EntryMod();
     }
 }
 `;
@@ -130,7 +128,7 @@ int main(string[] args)
 {
     if (args.length < 2)
     {
-        stderr.writeln("Kullanim: glint new <proje_adi> [--glintui-path <yol>] | glint sync [proje_dizini] | glint build [proje_dizini]");
+        stderr.writeln("Usage: glint new <project_name> | glint sync [project_dir] | glint build [project_dir]");
         return 1;
     }
 
@@ -140,22 +138,15 @@ int main(string[] args)
     {
         if (args.length < 3)
         {
-            stderr.writeln("Kullanim: glint new <proje_adi> [--glintui-path <yol>]");
+            stderr.writeln("Usage: glint new <project_name>");
             return 1;
         }
 
         string projectDir = args[2].strip;
         if (exists(projectDir))
         {
-            stderr.writeln("Hata: klasor zaten mevcut: ", projectDir);
+            stderr.writeln("Error: directory already exists: ", projectDir);
             return 1;
-        }
-
-        string glintuiPath = "..";
-        for (size_t i = 3; i < args.length; i++)
-        {
-            if (args[i] == "--glintui-path" && i + 1 < args.length)
-                glintuiPath = args[++i];
         }
 
         string pkgName = baseName(projectDir).replace("-", "_");
@@ -171,15 +162,13 @@ int main(string[] args)
   "importPaths": ["source", "index"],
   "mainSourceFile": "index/entry.d",
   "dependencies": {
-    "glintui": { "path": "` ~ glintuiPath ~ `" }
+    "glintui": "*"
   },
   "versions": ["SDL_3_4"],
   "libs": ["SDL3"]
 }
 `;
-        string sourceMain = `module main;
-
-import glintui;
+        string sourceMain = `import glintui;
 
 @EntryPoint
 class BasicText : GlintApplication {
@@ -189,20 +178,21 @@ class BasicText : GlintApplication {
             .stretch();
     }
 }
+
 `;
 
         write(buildPath(projectDir, "dub.json"), dubJson);
-        write(buildPath(projectDir, "source", "main.d"), sourceMain);
+        write(buildPath(projectDir, "source", "app.d"), sourceMain);
 
         EntryMatch match;
         if (!findEntryPointInSource(projectDir, match))
         {
-            stderr.writeln("Hata: source/ altinda @EntryPoint sinifi bulunamadi.");
+            stderr.writeln("Error: no @EntryPoint class found under source/.");
             return 1;
         }
         writeIndexEntry(projectDir, match);
 
-        writeln("Proje olusturuldu: ", projectDir, " (entry: ", match.moduleName, ".", match.className, ")");
+        writeln("Project created: ", projectDir, " (entry: ", match.moduleName, ".", match.className, ")");
         return 0;
     }
 
@@ -212,12 +202,12 @@ class BasicText : GlintApplication {
         EntryMatch match;
         if (!findEntryPointInSource(projectDir, match))
         {
-            stderr.writeln("Hata: source/ altinda @EntryPoint sinifi bulunamadi.");
+            stderr.writeln("Error: no @EntryPoint class found under source/.");
             return 1;
         }
 
         writeIndexEntry(projectDir, match);
-        writeln("Senkronize edildi: ", match.moduleName, ".", match.className, " -> index/entry.d");
+        writeln("Synced: ", match.moduleName, ".", match.className, " -> index/entry.d");
 
         if (cmd == "build")
         {
@@ -227,6 +217,6 @@ class BasicText : GlintApplication {
         return 0;
     }
 
-    stderr.writeln("Bilinmeyen komut: ", cmd);
+    stderr.writeln("Unknown command: ", cmd);
     return 1;
 }
