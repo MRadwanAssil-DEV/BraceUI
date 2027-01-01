@@ -15,15 +15,6 @@ class ContentView: WrapperView {
         return new LeafView()
             .size(300, 300)
             .backgroundColor(Color.redColor)
-            .cornerRadius(24)
-            .createAnimation(
-                (LeafView leafiew) => Animation(
-                    0, 180, 1000, (value) {
-                        immutable float dist = abs(value - 90.0f);
-                        immutable float radius = 90.0f - dist;
-                        leafiew.rotate(value).cornerRadius(radius).updateState();
-                    }
-                ).reverseInfinity()
-            );
+            .cornerRadius(24);
     }
 }
