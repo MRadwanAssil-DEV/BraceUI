@@ -8,8 +8,7 @@
 	"name": "glintui",
 	"targetType": "library",
 	"subPackages": [
-		"./cli/",
-		"./examples/basic/"
+		"./cli/"
 	],
 	"dependencies": {
 		"bindbc-sdl": "~>2.3"
