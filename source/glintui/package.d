@@ -3077,47 +3077,47 @@ public class GestureDetector : WrapperView {
     private bool onDragHasHandler = false;
     private bool onTapHasHandler = false;
 
-    public GestureDetector onPressIn(void delegate(PointerEvent event, GestureDetector self) cb) {
-        this.onPressInHandler = cb is null ? null : (PointerEvent e) { cb(e, this); };
-        return this;
+    public auto ref onPressIn(this This)(void delegate(PointerEvent event, This self) cb) {
+        this.onPressInHandler = cb is null ? null : (PointerEvent e) { cb(e, cast(This) this); };
+        return cast(This) this;
     }
-    public GestureDetector onPressOut(void delegate(PointerEvent event, GestureDetector self) cb) {
-        this.onPressOutHandler = cb is null ? null : (PointerEvent e) { cb(e, this); };
-        return this;
+    public auto ref onPressOut(this This)(void delegate(PointerEvent event, This self) cb) {
+        this.onPressOutHandler = cb is null ? null : (PointerEvent e) { cb(e, cast(This) this); };
+        return cast(This) this;
     }
-    public GestureDetector onTap(void delegate(PointerEvent event, GestureDetector self) cb) {
-        this.onTapHandler = cb is null ? null : (PointerEvent e) { cb(e, this); };
+    public auto ref onTap(this This)(void delegate(PointerEvent event, This self) cb) {
+        this.onTapHandler = cb is null ? null : (PointerEvent e) { cb(e, cast(This) this); };
         this.onTapHasHandler = (cb !is null);
-        return this;
+        return cast(This) this;
     }
-    public GestureDetector onLongPress(void delegate(PointerEvent event, GestureDetector self) cb) {
-        this.onLongPressHandler = cb is null ? null : (PointerEvent e) { cb(e, this); };
-        return this;
+    public auto ref onLongPress(this This)(void delegate(PointerEvent event, This self) cb) {
+        this.onLongPressHandler = cb is null ? null : (PointerEvent e) { cb(e, cast(This) this); };
+        return cast(This) this;
     }
-    public GestureDetector onDrag(void delegate(PointerEvent event, GestureDetector self) cb) {
-        this.onDragHandler = cb is null ? null : (PointerEvent e) { cb(e, this); };
+    public auto ref onDrag(this This)(void delegate(PointerEvent event, This self) cb) {
+        this.onDragHandler = cb is null ? null : (PointerEvent e) { cb(e, cast(This) this); };
         this.onDragHasHandler = (cb !is null);
-        return this;
+        return cast(This) this;
     }
-    public GestureDetector onHold(void delegate(PointerEvent event, GestureDetector self) cb) {
-        this.onHoldHandler = cb is null ? null : (PointerEvent e) { cb(e, this); };
-        return this;
+    public auto ref onHold(this This)(void delegate(PointerEvent event, This self) cb) {
+        this.onHoldHandler = cb is null ? null : (PointerEvent e) { cb(e, cast(This) this); };
+        return cast(This) this;
     }
-    public GestureDetector onCancel(void delegate(PointerEvent event, GestureDetector self) cb) {
-        this.onCancelHandler = cb is null ? null : (PointerEvent e) { cb(e, this); };
-        return this;
+    public auto ref onCancel(this This)(void delegate(PointerEvent event, This self) cb) {
+        this.onCancelHandler = cb is null ? null : (PointerEvent e) { cb(e, cast(This) this); };
+        return cast(This) this;
     }
-    public GestureDetector onHoverIn(void delegate(PointerEvent event, GestureDetector self) cb) {
-        this.onHoverInHandler = cb is null ? null : (PointerEvent e) { cb(e, this); };
-        return this;
+    public auto ref onHoverIn(this This)(void delegate(PointerEvent event, This self) cb) {
+        this.onHoverInHandler = cb is null ? null : (PointerEvent e) { cb(e, cast(This) this); };
+        return cast(This) this;
     }
-    public GestureDetector onHover(void delegate(PointerEvent event, GestureDetector self) cb) {
-        this.onHoverHandler = cb is null ? null : (PointerEvent e) { cb(e, this); };
-        return this;
+    public auto ref onHover(this This)(void delegate(PointerEvent event, This self) cb) {
+        this.onHoverHandler = cb is null ? null : (PointerEvent e) { cb(e, cast(This) this); };
+        return cast(This) this;
     }
-    public GestureDetector onHoverOut(void delegate(PointerEvent event, GestureDetector self) cb) {
-        this.onHoverOutHandler = cb is null ? null : (PointerEvent e) { cb(e, this); };
-        return this;
+    public auto ref onHoverOut(this This)(void delegate(PointerEvent event, This self) cb) {
+        this.onHoverOutHandler = cb is null ? null : (PointerEvent e) { cb(e, cast(This) this); };
+        return cast(This) this;
     }
 
     public this(View child = null) {

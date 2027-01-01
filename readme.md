@@ -193,6 +193,8 @@ boxHeight                 // (float value)
 boxPosition               // (float beginX, float beginY)
 boxSize                   // (float w, float h)
 
+pointerEvent              // () -> POINTER_EVENTS
+pointerEvent              // (POINTER_EVENTS EVENT)
 
 # Getting Started
 
@@ -201,5 +203,163 @@ boxSize                   // (float w, float h)
 
 ## Creating a Project
 ```bash
-
+dub run glintui:cli -- new <project_name>
 ```
+
+## Label
+### !It uses SDL_DEBUG_TEXT for now. It will change as soos as possible to ttf (Skia)!
+
+```d
+new Label("Hello, GlintUI")
+```
+
+## Simple Box
+```d
+new LeafView()
+    .size(100, 100)
+    .cornerRadius(24)
+    .backgroundColor(Color.redColor)
+```
+
+# EntryPoint
+
+There is `GlintApplication` class that is the Window and content manager
+you use `@EntryPoint` to define the entry point of your applcation
+
+```d
+class MyCoolApplication : GlintApplication {
+    override View content() {
+        return new Label("Hello, GlintUI!");
+    }
+}
+```
+
+# Create a View class and function
+
+You can inheritance a View inherited class as you want and use it
+
+**If you create a class and inherite it from a child acceptable class the class itself will be the wrapper of its content it will not return the content itself**
+
+```d
+class ContentView : WrapperView {
+    override View content() { // Children
+        return new Label("Hello, GlintUI!");
+    }
+}
+```
+
+same of it in function definition
+
+```d
+View contentView() {
+    return WrapperView( // Single child view
+        new Label("Hello, GlintUI")
+    );
+}
+```
+
+**When to use class:** When the code is complicated or you will override some properties without make the code ugly.
+For an example you havev compicated Button and it has a lots of event handlers
+
+```d
+View myButton(string title, void delegate onTap) {
+    return GestureDetector(
+        new Label(title)
+    )
+    .centerBoth; // To center verticaly and horizontaly
+    .cornerRadius(24) // 24 Corner radius value of Squircle shape
+    .backgroundColor(Color.redColor)
+    .size(230, 64) // width: 230, height: 64 frame
+    .onHoverIn((event, self) {
+        self
+            .backgroundColor(Color.orange)
+            .updateStyles();
+    })
+    .onHoverOut((event, self) {
+        self
+            .backgroundColor(Color.redColor)
+            .updateStyles();
+    })
+    .onPressIn((event, self) {
+        self
+            .backgroundColor(Color.rose)
+            .updateStyles();
+    })
+    .onPressOut((event, self) {
+        self
+            .backgroundColor(Color.orange)
+            .updateStyles();
+    })
+    .onTap((event, self) {
+        self
+            .backgroundColor(Color.greenColor)
+            .updateStyles();
+        onTap();
+    });
+}
+```
+
+as you see the code is too ugly. You have to agree with me:)
+so we use class istead of defining function
+
+```d
+class MyButton : GestureDetector() {
+    protected string title;
+
+    this(string title) {
+        this.title = title;
+    }
+
+    override onHoverIn(PointerEvent event) {
+        self
+            .backgroundColor(Color.orange)
+            .updateStyles();
+    }
+
+    override onHoverOut(PointerEvent event) {
+        self
+            .backgroundColor(Color.redColor)
+            .updateStyles();
+    }
+
+    override onPressIn(PointerEvent event) {
+        self
+            .backgroundColor(Color.rose)
+            .updateStyles();
+    }
+
+    override onPressOut(PointerEvent event) {
+        self
+            .backgroundColor(Color.orange)
+            .updateStyles();
+    }
+
+    override View content() {
+        this
+            .centerBoth; // To center verticaly and horizontaly
+            .cornerRadius(24) // 24 Corner radius value of Squircle shape
+            .backgroundColor(Color.redColor)
+            .size(230, 64)
+        return new Label(this.title); 
+    }
+}
+```
+
+### usage
+
+function
+```d
+myButton("Hello, GlintUI!", () { foo(); })
+```
+
+class
+```d
+new MyButton("Hello, GlintUI")
+    .onTap(() {
+        foo()
+    })
+```
+
+but how ve override `onTap` and use it as property
+So you have 2 methods one of them is propert
+`This onTap(this This)(PointerEvent event, )`
