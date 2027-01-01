@@ -1421,7 +1421,3 @@ square.createAnimation(
     }, toDelegate(&easeOutCubic))
 );
 ```
-
-## License
-
-Add the project's actual license text or SPDX identifier here. No license terms can be inferred from `package.d`.
