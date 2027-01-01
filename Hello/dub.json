@@ -5,7 +5,7 @@
     "dependencies": {
         "glintui": "*"
     },
-    "description": "GlintUI application (basic)",
+    "description": "GlintUI application",
     "importPaths": [
         "source",
         "index"
