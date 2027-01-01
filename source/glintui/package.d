@@ -1,4 +1,4 @@
-module braceui;
+module glintui;
 
 import std.conv : to;
 
@@ -18,19 +18,18 @@ import std.functional : toDelegate;
 
 public import std.functional : toDelegate;
 
-import app;
 import std.meta : AliasSeq;
 import std.traits : hasUDA;
 
-enum entryPoint;
+enum EntryPoint;
 
-private template FindMainActivity(alias Mod)
+template FindMainActivity(alias Mod)
 {
     private template Impl(size_t i, Members...)
     {
         static if (i == Members.length)
         {
-            static assert(false, "No class annotated with @entryPoint found in " ~ Mod.stringof ~ ".");
+            static assert(false, "No class annotated with @EntryPoint found in " ~ Mod.stringof ~ ".");
         }
         else
         {
@@ -38,7 +37,7 @@ private template FindMainActivity(alias Mod)
             static if (__traits(compiles, __traits(getMember, Mod, name)))
             {
                 alias sym = __traits(getMember, Mod, name);
-                static if (is(sym == class) && hasUDA!(sym, entryPoint))
+                static if (is(sym == class) && hasUDA!(sym, EntryPoint))
                 {
                     alias Impl = sym;
                 }
@@ -57,37 +56,15 @@ private template FindMainActivity(alias Mod)
     alias FindMainActivity = Impl!(0, __traits(allMembers, Mod));
 }
 
-void runEntryPoint()
+void runEntryPoint(alias Mod)()
 {
-    alias Activity = FindMainActivity!app;
-    new Activity()
-        .runApplication();
-}
-
-version (Android)
-{
-    export extern (C) int SDL_main(int argc, char** argv)
-    {
-        import core.runtime : rt_init, rt_term;
-        if (!rt_init())
-            return 1;
-        scope(exit) rt_term();
-
-        runEntryPoint();
-        return 0;
-    }
-}
-else
-{
-    void main()
-    {
-        runEntryPoint();
-    }
+    alias Activity = FindMainActivity!Mod;
+    new Activity().runApplication();
 }
 
 public struct WindowProperties {
     public bool isRunning = false;
-    public string title = "BraceUI";
+    public string title = "GlintUI";
     public int height = 800;
     public int width = 600;
     public uint targetFPS = 120;
@@ -218,7 +195,7 @@ public class Viewport {
     }
 }
 
-public class BraceRenderer {
+public class GlintRenderer {
     private CORNER_RADIUS_TYPE cachedCornerType = CORNER_RADIUS_TYPE.SQUIRCLE;
     private float cachedExponent = 2.0f / 2.6f;
     private float cachedAaWidth = 0.8f;
@@ -822,7 +799,7 @@ public class BraceRenderer {
     }
 }
 
-public class BraceApplication : WrapperView {
+public class GlintApplication : WrapperView {
     protected Viewport viewport;
     private PointerRouter pointerRouter;
     private View[] _overlays;
@@ -837,8 +814,8 @@ public class BraceApplication : WrapperView {
 
     public this() {
         this._windowProperties = this.windowProperties();
-        BraceApplication.width = _windowProperties.width;
-        BraceApplication.height = _windowProperties.height;
+        GlintApplication.width = _windowProperties.width;
+        GlintApplication.height = _windowProperties.height;
         super(this.content());
         this._overlays = this.overlays();
         this.pointerRouter = new PointerRouter();
@@ -892,8 +869,8 @@ public class BraceApplication : WrapperView {
 
     public void runApplication() {
         this.calculate();
-        BraceApplication.width = this._windowProperties.width;
-        BraceApplication.height = this._windowProperties.height;
+        GlintApplication.width = this._windowProperties.width;
+        GlintApplication.height = this._windowProperties.height;
         this.viewport = new Viewport();
         this.viewport.setWindowProperties(this._windowProperties);
         this.viewport.setRendererLoopCallback((SDL_Renderer* renderer, SDL_Event event) {
@@ -952,8 +929,8 @@ public class BraceApplication : WrapperView {
             if (event.type == SDL_EVENT_WINDOW_RESIZED) {
                 this._windowProperties.width = event.window.data1;
                 this._windowProperties.height = event.window.data2;
-                BraceApplication.width = event.window.data1;
-                BraceApplication.height = event.window.data2;
+                GlintApplication.width = event.window.data1;
+                GlintApplication.height = event.window.data2;
             }
 
             View[] roots = [cast(View) this] ~ this._overlays;
@@ -1370,6 +1347,10 @@ private mixin template SpacingFluent(string target, string member, string prefix
     mixin("public @property This " ~ prefix ~ "Right(this This)(float value) @safe @nogc pure nothrow { this." ~ target ~ "." ~ member ~ ".right = value; return cast(This) this; }");
     mixin("public @property This " ~ prefix ~ "Bottom(this This)(float value) @safe @nogc pure nothrow { this." ~ target ~ "." ~ member ~ ".bottom = value; return cast(This) this; }");
     mixin("public @property This " ~ prefix ~ "Left(this This)(float value) @safe @nogc pure nothrow { this." ~ target ~ "." ~ member ~ ".left = value; return cast(This) this; }");
+    mixin("public @property float " ~ prefix ~ "Vertical() const @safe @nogc pure nothrow { return this." ~ target ~ "." ~ member ~ ".top; }");
+    mixin("public @property This " ~ prefix ~ "Vertical(this This)(float value) @safe @nogc pure nothrow { this." ~ target ~ "." ~ member ~ ".top = this." ~ target ~ "." ~ member ~ ".bottom = value; return cast(This) this; }");
+    mixin("public @property float " ~ prefix ~ "Horizontal() const @safe @nogc pure nothrow { return this." ~ target ~ "." ~ member ~ ".left; }");
+    mixin("public @property This " ~ prefix ~ "Horizontal(this This)(float value) @safe @nogc pure nothrow { this." ~ target ~ "." ~ member ~ ".left = this." ~ target ~ "." ~ member ~ ".right = value; return cast(This) this; }");
 }
 
 public abstract class StyleBuilder {
@@ -1451,6 +1432,21 @@ public abstract class StyleBuilder {
         return cast(This) this;
     }
 
+    mixin FluentProp!("boxStyle", "shadow.color", "shadowColor", Color);
+    mixin FluentProp!("boxStyle", "shadow.blur", "shadowBlur", float);
+    mixin FluentProp!("boxStyle", "shadow.offsetX", "shadowOffsetX", float);
+    mixin FluentProp!("boxStyle", "shadow.offsetY", "shadowOffsetY", float);
+
+    public @property SDL_FPoint shadowOffset() const @safe @nogc pure nothrow {
+        return SDL_FPoint(boxStyle.shadow.offsetX, boxStyle.shadow.offsetY);
+    }
+
+    public This shadowOffset(this This)(float x, float y) @safe @nogc pure nothrow {
+        boxStyle.shadow.offsetX = x;
+        boxStyle.shadow.offsetY = y;
+        return cast(This) this;
+    }
+
     public @property float opacity() const @safe @nogc pure nothrow {
         return boxStyle.transform.opacity;
     }
@@ -1511,10 +1507,140 @@ public abstract class StyleBuilder {
     mixin FluentProp!("boxStyle", "frame", "boxFrame", Frame);
     mixin FluentProp!("boxStyle", "crop", "crop", Crop);
     mixin FluentProp!("boxStyle", "backgroundColor", "backgroundColor", Color);
-    mixin FluentProp!("boxStyle", "cornerRadius", "cornerRadius", CornerRadius);
     mixin BorderFluent!("boxStyle", "border");
     mixin FluentProp!("boxStyle", "textAlign", "textAlign", TEXT_ALIGN);
-    mixin FluentProp!("boxStyle", "transform", "transform", Transform);
+
+    public @property CornerRadius cornerRadius() const @safe @nogc pure nothrow {
+        return boxStyle.cornerRadius;
+    }
+
+    public @property This cornerRadius(this This)(CornerRadius value) @safe @nogc pure nothrow {
+        boxStyle.cornerRadius = value;
+        return cast(This) this;
+    }
+
+    public @property This cornerRadius(this This)(float radius) @safe @nogc pure nothrow {
+        boxStyle.cornerRadius.topLeft = radius;
+        boxStyle.cornerRadius.topRight = radius;
+        boxStyle.cornerRadius.bottomLeft = radius;
+        boxStyle.cornerRadius.bottomRight = radius;
+        return cast(This) this;
+    }
+
+    public This cornerRadius(this This)(float topLeft, float topRight, float bottomLeft, float bottomRight) @safe @nogc pure nothrow {
+        boxStyle.cornerRadius.topLeft = topLeft;
+        boxStyle.cornerRadius.topRight = topRight;
+        boxStyle.cornerRadius.bottomLeft = bottomLeft;
+        boxStyle.cornerRadius.bottomRight = bottomRight;
+        return cast(This) this;
+    }
+
+    mixin FluentProp!("boxStyle", "cornerRadius.cornerRadiusType", "cornerRadiusType", CORNER_RADIUS_TYPE);
+    mixin FluentProp!("boxStyle", "cornerRadius.topLeft", "cornerRadiusTopLeft", float);
+    mixin FluentProp!("boxStyle", "cornerRadius.topRight", "cornerRadiusTopRight", float);
+    mixin FluentProp!("boxStyle", "cornerRadius.bottomLeft", "cornerRadiusBottomLeft", float);
+    mixin FluentProp!("boxStyle", "cornerRadius.bottomRight", "cornerRadiusBottomRight", float);
+
+    public @property float cornerRadiusTop() const @safe @nogc pure nothrow {
+        return boxStyle.cornerRadius.topLeft;
+    }
+
+    public @property This cornerRadiusTop(this This)(float value) @safe @nogc pure nothrow {
+        boxStyle.cornerRadius.topLeft = boxStyle.cornerRadius.topRight = value;
+        return cast(This) this;
+    }
+
+    public @property float cornerRadiusBottom() const @safe @nogc pure nothrow {
+        return boxStyle.cornerRadius.bottomLeft;
+    }
+
+    public @property This cornerRadiusBottom(this This)(float value) @safe @nogc pure nothrow {
+        boxStyle.cornerRadius.bottomLeft = boxStyle.cornerRadius.bottomRight = value;
+        return cast(This) this;
+    }
+
+    public @property float cornerRadiusLeft() const @safe @nogc pure nothrow {
+        return boxStyle.cornerRadius.topLeft;
+    }
+
+    public @property This cornerRadiusLeft(this This)(float value) @safe @nogc pure nothrow {
+        boxStyle.cornerRadius.topLeft = boxStyle.cornerRadius.bottomLeft = value;
+        return cast(This) this;
+    }
+
+    public @property float cornerRadiusRight() const @safe @nogc pure nothrow {
+        return boxStyle.cornerRadius.topRight;
+    }
+
+    public @property This cornerRadiusRight(this This)(float value) @safe @nogc pure nothrow {
+        boxStyle.cornerRadius.topRight = boxStyle.cornerRadius.bottomRight = value;
+        return cast(This) this;
+    }
+
+    public @property float borderWidth() const @safe @nogc pure nothrow {
+        return boxStyle.border.top.width;
+    }
+
+    public @property This borderWidth(this This)(float value) @safe @nogc pure nothrow {
+        boxStyle.border.top.width = value;
+        boxStyle.border.right.width = value;
+        boxStyle.border.bottom.width = value;
+        boxStyle.border.left.width = value;
+        return cast(This) this;
+    }
+
+    public @property Color borderColor() const @safe @nogc pure nothrow {
+        return boxStyle.border.top.color;
+    }
+
+    public @property This borderColor(this This)(Color value) @safe @nogc pure nothrow {
+        boxStyle.border.top.color = value;
+        boxStyle.border.right.color = value;
+        boxStyle.border.bottom.color = value;
+        boxStyle.border.left.color = value;
+        return cast(This) this;
+    }
+
+    public @property float scale() const @safe @nogc pure nothrow {
+        return boxStyle.transform.scaleX;
+    }
+
+    public @property This scale(this This)(float value) @safe @nogc pure nothrow {
+        boxStyle.transform.scaleX = boxStyle.transform.scaleY = value;
+        return cast(This) this;
+    }
+
+    public This scale(this This)(float x, float y) @safe @nogc pure nothrow {
+        boxStyle.transform.scaleX = x;
+        boxStyle.transform.scaleY = y;
+        return cast(This) this;
+    }
+
+    mixin FluentProp!("boxStyle", "transform.scaleX", "scaleX", float);
+    mixin FluentProp!("boxStyle", "transform.scaleY", "scaleY", float);
+    mixin FluentProp!("boxStyle", "transform.transformX", "transformX", float);
+    mixin FluentProp!("boxStyle", "transform.transformY", "transformY", float);
+    mixin FluentProp!("boxStyle", "transform.rotate", "rotate", float);
+
+    public @property Transform transform() const @safe @nogc pure nothrow {
+        return boxStyle.transform;
+    }
+
+    public @property This transform(this This)(Transform value) @safe @nogc pure nothrow {
+        boxStyle.transform = value;
+        return cast(This) this;
+    }
+
+    public This transform(this This)(float x, float y) @safe @nogc pure nothrow {
+        boxStyle.transform.transformX = x;
+        boxStyle.transform.transformY = y;
+        return cast(This) this;
+    }
+
+    mixin FluentProp!("boxStyle", "frame.beginX", "boxBeginX", float);
+    mixin FluentProp!("boxStyle", "frame.beginY", "boxBeginY", float);
+    mixin FluentProp!("boxStyle", "frame.width", "boxWidth", float);
+    mixin FluentProp!("boxStyle", "frame.height", "boxHeight", float);
 
     public This boxPosition(this This)(float beginX, float beginY) @safe @nogc pure nothrow {
         boxStyle.frame.beginX = beginX;
@@ -1844,9 +1970,9 @@ public interface IView {
 }
 
 public class View : StyleBuilder, IView {
-    protected BraceRenderer braceRenderer;
+    protected GlintRenderer glintRenderer;
     public View parentReference;
-    public BraceApplication appReference;
+    public GlintApplication appReference;
 
     private bool arranged = false;
     private bool measured = false;
@@ -1871,11 +1997,11 @@ public class View : StyleBuilder, IView {
         return cast(This) this;
     }
 
-    public BraceApplication application() {
+    public GlintApplication application() {
         return this.appReference;
     }
 
-    public void setApplication(BraceApplication app) {
+    public void setApplication(GlintApplication app) {
         if (this.appReference is app) return;
         this.appReference = app;
         this.eachChild((View child) {
@@ -1973,7 +2099,7 @@ public class View : StyleBuilder, IView {
     }
 
     public void calculateRendererBoxStyle() {
-        this.braceRenderer.calculateRenderStyle(this.boxStyle);
+        this.glintRenderer.calculateRenderStyle(this.boxStyle);
     }
 
     public void updateStyles() {
@@ -1986,7 +2112,7 @@ public class View : StyleBuilder, IView {
     }
 
     public this() {
-        this.braceRenderer = new BraceRenderer();
+        this.glintRenderer = new GlintRenderer();
     }
 
     public void eachChild(scope void delegate(View child) visit) {}
@@ -2016,7 +2142,7 @@ public class View : StyleBuilder, IView {
     }
 
     public void render(SDL_Renderer* renderer, Matrix matrix, float opacity = 1.0f) {
-        this.braceRenderer.render(renderer, this.boxStyle, matrix, opacity);
+        this.glintRenderer.render(renderer, this.boxStyle, matrix, opacity);
     }
 
     public void renderTree(SDL_Renderer* renderer, Matrix parent, float parentOpacity = 1.0f) {
@@ -2754,13 +2880,13 @@ public class Label : LeafView {
 
     public override Frame calculateContentFrame(float beginX, float beginY, BoxConstraints boxConstraints) {
         return Frame(beginX, beginY,
-            this.braceRenderer.measureTextWidth(this.text, this.scale),
-            this.braceRenderer.measureTextHeight(this.text, this.scale));
+            this.glintRenderer.measureTextWidth(this.text, this.scale),
+            this.glintRenderer.measureTextHeight(this.text, this.scale));
     }
 
     public override void calculateRendererBoxStyle() {
         super.calculateRendererBoxStyle();
-        this.braceRenderer.calculateText(this.text, this.scale, this.textColor);
+        this.glintRenderer.calculateText(this.text, this.scale, this.textColor);
     }
 
     public This setText(this This)(string value) {
@@ -2778,7 +2904,7 @@ public class Label : LeafView {
 
     public override void render(SDL_Renderer* renderer, Matrix matrix, float opacity = 1.0f) {
         super.render(renderer, matrix, opacity);
-        this.braceRenderer.renderText(renderer, this.boxStyle, matrix, opacity);
+        this.glintRenderer.renderText(renderer, this.boxStyle, matrix, opacity);
     }
 }
 

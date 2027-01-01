@@ -1,0 +1,12 @@
+{
+  "name": "cli",
+  "description": "GlintUI CLI tool",
+  "targetName": "glint",
+  "targetType": "executable",
+  "sourcePaths": ["source"],
+  "importPaths": ["source"],
+  "mainSourceFile": "source/app.d",
+  "dependencies": {
+    "glintui": { "path": ".." }
+  }
+}
