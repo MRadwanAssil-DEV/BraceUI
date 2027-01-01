@@ -1,4 +1,4 @@
-module argonui;
+module argon_ui;
 
 import std.conv : to;
 
