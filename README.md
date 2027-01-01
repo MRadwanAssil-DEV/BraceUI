@@ -47,6 +47,11 @@ my-project/
     └── app.d               # application classes and UI code
 ```
 
+to create a project
+```bash
+dub run glintui:cli -- new <project_name>
+```
+
 Keep application/UI implementation in `source/app.d`. The entry file `index/entry.d` is the bootstrap and is responsible for invoking the entry-point discovery function. Do not put a second `main()` in `app.d`.
 
 The `@EntryPoint` type must be visible in the module passed to `runEntryPoint`. The source implementation searches the members of that module for a class carrying the `EntryPoint` UDA.
@@ -56,8 +61,7 @@ The `@EntryPoint` type must be visible in the module passed to `runEntryPoint`. 
 ```d
 import glintui;
 
-void main()
-{
+void main() {
     runEntryPoint!(app)();
 }
 ```
@@ -72,10 +76,8 @@ module app;
 import glintui;
 
 @EntryPoint
-class MyApplication : GlintApplication
-{
-    override View content()
-    {
+class MyApplication : GlintApplication {
+    override View content() {
         return new Label("Hello, GlintUI!")
             .size(260, 48)
             .centerBoth;
@@ -1411,13 +1413,12 @@ new GestureDetector(new Label("Click"))
 ### Animated view
 
 ```d
-auto square = new LeafView()
+new LeafView()
     .size(60, 60)
     .backgroundColor(Color.orange);
-
-square.createAnimation(
-    Animation(0, 160, 900, (float value) {
-        square.transformX(value);
-    }, toDelegate(&easeOutCubic))
-);
+    .createAnimation(
+        Animation(0, 160, 900, (float value) {
+            square.transformX(value);
+        }, toDelegate(&easeOutCubic))
+    );
 ```
