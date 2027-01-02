@@ -1,0 +1,9 @@
+<component name="libraryTable">
+  <library name="bindbc-common-1.0.5" type="DLangLib">
+    <CLASSES>
+      <root url="file://$USER_HOME$/.dub/packages/bindbc-common/1.0.5/bindbc-common/source" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>

@@ -29,6 +29,7 @@ ArgonUI is a small declarative-style UI framework for D, built on SDL3. It repre
 
 - D
 - SDL3
+- SDL3_ttf
 - Bindings provided by `bindbc-sdl`
 - The ArgonUI package
 
@@ -220,7 +221,7 @@ The core types are:
 | `LeafView` | A view with no child |
 | `WrapperView` | A view with one child |
 | `GroupView` | A view with multiple children |
-| `Label` | Text view; currently rendered with SDL debug text |
+| `Label` | TTF-backed text view with width-based wrapping |
 | `GestureDetector` | Wrapper view that recognizes pointer gestures |
 | `ArgonApplication` | Application root and lifecycle manager |
 
@@ -310,17 +311,25 @@ new Label(
 Constructor arguments:
 
 1. `text`: initial text (default `""`)
-2. `scale`: text scale (default `1.0f`)
+2. `scale`: legacy size multiplier (default `1.0f`; maps to a 16 px font size)
 3. `textColor`: text color (default opaque white)
 
 Methods:
 
 ```d
-label.setText("Updated text");
+auto label = new Label("Updated text")
+    .fontPath("assets/fonts/Inter-Regular.ttf")
+    .fontSize(18)
+    .fontWeight(700)
+    .letterSpacing(0.5f)
+    .lineHeight(24)
+    .wrap(true);
+
+label.setText("Changed text");
 string current = label.getText();
 ```
 
-`setText` updates the cached text and marks the view for the required style/layout refresh. The current implementation uses `SDL_RenderDebugText`; it is not yet a general TTF/Skia text system. Text measurement is based on the current debug-character metrics.
+Text wraps by default and its measured height grows with the number of wrapped lines. Set `.wrap(false)` to disable automatic wrapping. `.lineHeight(0)` uses the font's natural line height. Font weight values below `600` use the regular face; `600` and above enable SDL_ttf's bold style. Provide the TTF file with `.fontPath(...)`; the default path is DejaVu Sans on Linux, Arial on Windows, and Arial on macOS. `setText` updates the cached text and marks the view for the required style/layout refresh.
 
 ## Layout and sizing
 
@@ -867,7 +876,7 @@ The view caches measured and arranged results. It checks whether constraints hav
 
 Each view renders using its `BoxStyle` and a transform matrix. Parent transforms are applied to descendants, and opacity is multiplied down the tree. The shape renderer builds geometry for fills, borders, shadows, and anti-aliased edges, then submits it with SDL geometry rendering.
 
-Text is cached into an SDL texture and reused until its text changes. The current text path uses SDL debug text.
+Text is rendered from TTF fonts into cached SDL textures. The cache is refreshed when text or typography changes.
 
 ### Shutdown
 
@@ -1137,6 +1146,8 @@ Public members and methods:
 - `this(string text = "", float scale = 1.0f, Color textColor = white)`.
 - `setText(string)`: change text and invalidate the relevant cached state.
 - `getText()`: return text.
+- `fontPath`, `fontSize`, `fontWeight`, `letterSpacing`, and `lineHeight`: configure TTF typography.
+- `wrap`: enable/disable automatic wrapping (enabled by default).
 - `calculateContentFrame(...)`: measure text.
 - `calculateRendererBoxStyle()`: update renderer text style.
 - `render(...)`: render text.
@@ -1356,7 +1367,7 @@ Use a class when the component has internal state, complex event handling, or be
 
 The following points are important when using the supplied implementation:
 
-1. **Text rendering:** `Label` currently uses `SDL_RenderDebugText` and debug-font metrics. The source comments describe a future TTF/Skia direction, but that is not implemented in this file.
+1. **Text rendering:** `Label` uses SDL3_ttf. Applications must provide an available TTF font file when the platform default font path is not present.
 2. **Animation shorthand:** the `(value, self)` shorthand in older examples is not implemented. Pass an `Animation` or use the receiver-aware animation factory overload.
 3. **Frame rate:** `WindowProperties.targetFPS` exists, but the render loop does not use it. VSync is enabled on the SDL renderer.
 4. **Dirty flags:** direct mutation of style data must be followed by the appropriate dirty-marking method.

@@ -1,25 +1,17 @@
 {
-	"description": "A declarative skia based modern ui library for d language.",
+	"description": "A declarative modern ui library for d language.",
 	"license": "MIT",
 	"authors": [
 		"mradwan_assil"
 	],
 	"copyright": "Copyright © 2026, mradwan_assil",
-	"name": "silicon-ui",
+	"name": "silicon_ui",
 	"targetType": "library",
 	"subPackages": [
-		"./cli/"
+		"./cli/",
+		"./examples/Hello/"
 	],
-	"dependencies": {
-		"bindbc-sdl": "~>2.3"
-	},
-	"subConfigurations": {
-		"bindbc-sdl": "static"
-	},
-	"versions": [
-		"SDL_3_4"
-	],
-	"libs": [
-		"SDL3"
-	]
+	"dependencies": { "bindbc-sdl": "~>2.4.4" },
+	"versions": [ "SDL_3_4", "BindBC_Static" ],
+	"libs": [ "SDL3", "SDL3_ttf" ]
 }

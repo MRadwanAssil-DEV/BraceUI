@@ -1,0 +1,29 @@
+{
+    "authors": [
+        "mradwan_assil"
+    ],
+    "dependencies": {
+        "silicon_ui": {
+            "path": "../../"
+        }
+    },
+    "description": "SiliconUI application",
+    "importPaths": [
+        "source",
+        "index"
+    ],
+    "libs": [
+        "SDL3"
+    ],
+    "license": "proprietary",
+    "mainSourceFile": "index\/entry.d",
+    "name": "hello",
+    "sourcePaths": [
+        "source",
+        "index"
+    ],
+    "targetType": "executable",
+    "versions": [
+        "SDL_3_4"
+    ]
+}

@@ -7,6 +7,6 @@
   "importPaths": ["source"],
   "mainSourceFile": "source/app.d",
   "dependencies": {
-    "glintui": { "path": ".." }
+    "silicon_ui": { "path": "../../" }
   }
 }

@@ -1,3 +1,5 @@
+module a;
+
 module silicon_ui;
 
 import std.conv : to;
@@ -979,22 +981,6 @@ public enum TEXT_ALIGN { LEFT, CENTER, RIGHT, JUSTIFY }
 public enum POINTER_EVENTS { AUTO, BLOCK, PASS, NONE }
 
 public enum POINTER_PHASE { DOWN, MOVE, UP, CANCEL }
-
-public struct PointerId {
-    public bool touch;
-    public ulong id;
-}
-
-public struct PointerEvent {
-    public PointerId pointer;
-    public POINTER_PHASE phase;
-    public float x = 0.0f;
-    public float y = 0.0f;
-    public float deltaX = 0.0f;
-    public float deltaY = 0.0f;
-    public ulong time;
-    public bool inside;
-}
 
 public struct CornerRadius {
     public CORNER_RADIUS_TYPE cornerRadiusType = CORNER_RADIUS_TYPE.SQUIRCLE;
