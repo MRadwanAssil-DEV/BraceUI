@@ -1422,3 +1422,12 @@ new LeafView()
         }, toDelegate(&easeOutCubic))
     );
 ```
+
+
+# Updates
+added:
+```d
+VStack
+HStack
+ZStack
+```

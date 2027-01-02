@@ -1,4 +1,4 @@
-module argon_ui;
+module silicon_ui;
 
 import std.conv : to;
 
@@ -23,31 +23,20 @@ import std.traits : hasUDA;
 
 enum EntryPoint;
 
-template FindMainActivity(alias Mod)
-{
-    private template Impl(size_t i, Members...)
-    {
-        static if (i == Members.length)
-        {
+template FindMainActivity(alias Mod) {
+    private template Impl(size_t i, Members...) {
+        static if (i == Members.length) {
             static assert(false, "No class annotated with @EntryPoint found in " ~ Mod.stringof ~ ".");
-        }
-        else
-        {
+        } else {
             enum name = Members[i];
-            static if (__traits(compiles, __traits(getMember, Mod, name)))
-            {
+            static if (__traits(compiles, __traits(getMember, Mod, name))) {
                 alias sym = __traits(getMember, Mod, name);
-                static if (is(sym == class) && hasUDA!(sym, EntryPoint))
-                {
+                static if (is(sym == class) && hasUDA!(sym, EntryPoint)) {
                     alias Impl = sym;
-                }
-                else
-                {
+                } else {
                     alias Impl = Impl!(i + 1, Members);
                 }
-            }
-            else
-            {
+            } else {
                 alias Impl = Impl!(i + 1, Members);
             }
         }
@@ -56,15 +45,14 @@ template FindMainActivity(alias Mod)
     alias FindMainActivity = Impl!(0, __traits(allMembers, Mod));
 }
 
-void runEntryPoint(alias Mod)()
-{
+void runEntryPoint(alias Mod)() {
     alias Activity = FindMainActivity!Mod;
     new Activity().runApplication();
 }
 
 public struct WindowProperties {
     public bool isRunning = false;
-    public string title = "ArgonUI";
+    public string title = "SiliconUI";
     public int height = 800;
     public int width = 600;
     public uint targetFPS = 120;
@@ -195,7 +183,7 @@ public class Viewport {
     }
 }
 
-public class ArgonRenderer {
+public class SiliconRenderer {
     private CORNER_RADIUS_TYPE cachedCornerType = CORNER_RADIUS_TYPE.SQUIRCLE;
     private float cachedExponent = 2.0f / 2.6f;
     private float cachedAaWidth = 0.8f;
@@ -799,7 +787,7 @@ public class ArgonRenderer {
     }
 }
 
-public class ArgonApplication : WrapperView {
+public class SiliconApplication : WrapperView {
     protected Viewport viewport;
     private PointerRouter pointerRouter;
     private View[] _overlays;
@@ -814,8 +802,8 @@ public class ArgonApplication : WrapperView {
 
     public this() {
         this._windowProperties = this.windowProperties();
-        ArgonApplication.width = _windowProperties.width;
-        ArgonApplication.height = _windowProperties.height;
+        SiliconApplication.width = _windowProperties.width;
+        SiliconApplication.height = _windowProperties.height;
         super(this.content());
         this._overlays = this.overlays();
         this.pointerRouter = new PointerRouter();
@@ -869,8 +857,8 @@ public class ArgonApplication : WrapperView {
 
     public void runApplication() {
         this.calculate();
-        ArgonApplication.width = this._windowProperties.width;
-        ArgonApplication.height = this._windowProperties.height;
+        SiliconApplication.width = this._windowProperties.width;
+        SiliconApplication.height = this._windowProperties.height;
         this.viewport = new Viewport();
         this.viewport.setWindowProperties(this._windowProperties);
         this.viewport.setRendererLoopCallback((SDL_Renderer* renderer, SDL_Event event) {
@@ -929,8 +917,8 @@ public class ArgonApplication : WrapperView {
             if (event.type == SDL_EVENT_WINDOW_RESIZED) {
                 this._windowProperties.width = event.window.data1;
                 this._windowProperties.height = event.window.data2;
-                ArgonApplication.width = event.window.data1;
-                ArgonApplication.height = event.window.data2;
+                SiliconApplication.width = event.window.data1;
+                SiliconApplication.height = event.window.data2;
             }
 
             View[] roots = [cast(View) this] ~ this._overlays;
@@ -1970,9 +1958,9 @@ public interface IView {
 }
 
 public class View : StyleBuilder, IView {
-    protected ArgonRenderer argonRenderer;
+    protected SiliconRenderer siliconRenderer;
     public View parentReference;
-    public ArgonApplication appReference;
+    public SiliconApplication appReference;
 
     private bool arranged = false;
     private bool measured = false;
@@ -1997,11 +1985,11 @@ public class View : StyleBuilder, IView {
         return cast(This) this;
     }
 
-    public ArgonApplication application() {
+    public SiliconApplication application() {
         return this.appReference;
     }
 
-    public void setApplication(ArgonApplication app) {
+    public void setApplication(SiliconApplication app) {
         if (this.appReference is app) return;
         this.appReference = app;
         this.eachChild((View child) {
@@ -2099,9 +2087,9 @@ public class View : StyleBuilder, IView {
     }
 
     public void calculateRendererBoxStyle() {
-        this.argonRenderer.calculateRenderStyle(this.boxStyle);
+        this.siliconRenderer.calculateRenderStyle(this.boxStyle);
     }
-
+    
     public void updateStyles() {
         if (this.styleDirty) {
             this.calculateRendererBoxStyle();
@@ -2112,7 +2100,7 @@ public class View : StyleBuilder, IView {
     }
 
     public this() {
-        this.argonRenderer = new ArgonRenderer();
+        this.siliconRenderer = new SiliconRenderer();
     }
 
     public void eachChild(scope void delegate(View child) visit) {}
@@ -2142,7 +2130,7 @@ public class View : StyleBuilder, IView {
     }
 
     public void render(SDL_Renderer* renderer, Matrix matrix, float opacity = 1.0f) {
-        this.argonRenderer.render(renderer, this.boxStyle, matrix, opacity);
+        this.siliconRenderer.render(renderer, this.boxStyle, matrix, opacity);
     }
 
     public void renderTree(SDL_Renderer* renderer, Matrix parent, float parentOpacity = 1.0f) {
@@ -2880,13 +2868,13 @@ public class Label : LeafView {
 
     public override Frame calculateContentFrame(float beginX, float beginY, BoxConstraints boxConstraints) {
         return Frame(beginX, beginY,
-            this.argonRenderer.measureTextWidth(this.text, this.scale),
-            this.argonRenderer.measureTextHeight(this.text, this.scale));
+            this.siliconRenderer.measureTextWidth(this.text, this.scale),
+            this.siliconRenderer.measureTextHeight(this.text, this.scale));
     }
 
     public override void calculateRendererBoxStyle() {
         super.calculateRendererBoxStyle();
-        this.argonRenderer.calculateText(this.text, this.scale, this.textColor);
+        this.siliconRenderer.calculateText(this.text, this.scale, this.textColor);
     }
 
     public This setText(this This)(string value) {
@@ -2904,7 +2892,7 @@ public class Label : LeafView {
 
     public override void render(SDL_Renderer* renderer, Matrix matrix, float opacity = 1.0f) {
         super.render(renderer, matrix, opacity);
-        this.argonRenderer.renderText(renderer, this.boxStyle, matrix, opacity);
+        this.siliconRenderer.renderText(renderer, this.boxStyle, matrix, opacity);
     }
 }
 
@@ -3290,5 +3278,26 @@ public class GestureDetector : WrapperView {
 
     private void emit(void delegate(PointerEvent) handler, PointerEvent event) {
         if (handler !is null) handler(event);
+    }
+}
+
+public class VStack : GroupView {
+    public this(View[] children...) {
+        this.vertical();
+        super(children);
+    }
+}
+
+public class HStack : GroupView {
+    public this(View[] children...) {
+        this.horizontal();
+        super(children);
+    }
+}
+
+public class ZStack : GroupView {
+    public this(View[] children...) {
+        this.stack();
+        super(children);
     }
 }

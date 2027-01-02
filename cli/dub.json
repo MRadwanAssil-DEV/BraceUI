@@ -1,7 +1,7 @@
 {
   "name": "cli",
-  "description": "ArgonUI CLI tool",
-  "targetName": "argon",
+  "description": "SiliconUI CLI tool",
+  "targetName": "silicon",
   "targetType": "executable",
   "sourcePaths": ["source"],
   "importPaths": ["source"],
