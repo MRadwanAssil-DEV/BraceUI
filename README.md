@@ -1,6 +1,6 @@
-# ArgonUI
+# SiliconUI
 
-ArgonUI is a small declarative-style UI framework for D, built on SDL3. It represents an interface as a tree of `View` objects. Views measure and arrange their children, render through SDL, receive pointer input, and can own animations.
+SiliconUI is a small declarative-style UI framework for D, built on SDL3. It represents an interface as a tree of `View` objects. Views measure and arrange their children, render through SDL, receive pointer input, and can own animations.
 
 > Targeting **Skia** Renderer and over **200 Component** 
 
@@ -22,7 +22,7 @@ ArgonUI is a small declarative-style UI framework for D, built on SDL3. It repre
 - [Lifecycle and frame pipeline](#lifecycle-and-frame-pipeline)
 - [References and `setReference`](#references-and-setreference)
 - [API reference](#api-reference)
-- [Extending ArgonUI](#extending-argonui)
+- [Extending SiliconUI](#extending-silicon_ui)
 - [Current limitations and implementation notes](#current-limitations-and-implementation-notes)
 
 ## Requirements
@@ -31,7 +31,7 @@ ArgonUI is a small declarative-style UI framework for D, built on SDL3. It repre
 - SDL3
 - SDL3_ttf
 - Bindings provided by `bindbc-sdl`
-- The ArgonUI package
+- The SiliconUI package
 
 The package imports SDL through `bindbc.sdl`. SDL3 must be available to the application at runtime. Depending on the platform and how `bindbc-sdl` is configured, the SDL loader may need to be available as well.
 
@@ -50,7 +50,7 @@ my-project/
 
 to create a project
 ```bash
-dub run argon:cli -- new <project_name>
+dub run silicon_ui:cli -- new <project_name>
 ```
 
 Keep application/UI implementation in `source/app.d`. The entry file `index/entry.d` is the bootstrap and is responsible for invoking the entry-point discovery function. Do not put a second `main()` in `app.d`.
@@ -60,7 +60,7 @@ The `@EntryPoint` type must be visible in the module passed to `runEntryPoint`. 
 ### `index/entry.d`
 
 ```d
-import argonui;
+import silicon_ui;
 
 void main() {
     runEntryPoint!(app)();
@@ -74,13 +74,14 @@ Here, `app` is the module containing the application class. Make sure the module
 ```d
 module app;
 
-import argonui;
+import silicon_ui;
 
 @EntryPoint
-class MyApplication : ArgonApplication {
+class MyApplication : SiliconApplication {
     override View content() {
-        return new Label("Hello, ArgonUI!")
+        return new Text("Hello, SiliconUI!")
             .size(260, 48)
+            .fontSize(10)
             .centerBoth;
     }
 }
@@ -90,13 +91,13 @@ class MyApplication : ArgonApplication {
 
 ## Installation and project creation
 
-If the ArgonUI package exposes the CLI described by the project setup, create a project with:
+If the SiliconUI package exposes the CLI described by the project setup, create a project with:
 
 ```bash
-dub run argonui:cli -- new my-project
+dub run silicon_ui:cli -- new my-project
 ```
 
-Then inspect the generated DUB configuration and ensure that SDL3 and ArgonUI are configured for your platform.
+Then inspect the generated DUB configuration and ensure that SDL3 and SiliconUI are configured for your platform.
 
 ## Your first application
 
@@ -105,14 +106,12 @@ The smallest useful application consists of an entry-point class and a root view
 ```d
 module app;
 
-import argonui;
+import silicon_ui;
 
 @EntryPoint
-class HelloApplication : ArgonApplication
-{
-    override View content()
-    {
-        return new Label("Hello, ArgonUI!");
+class HelloApplication : SiliconApplication {
+    override View content() {
+        return new Text("Hello, SiliconUI!");
     }
 }
 ```
@@ -122,8 +121,7 @@ The framework constructs the application, builds its content, creates the SDL wi
 ### A styled view
 
 ```d
-override View content()
-{
+override View content() {
     return new LeafView()
         .size(240, 100)
         .cornerRadius(20)
@@ -135,9 +133,9 @@ override View content()
 
 ```d
 override View content() {
-    return new GroupView(
-        new Label("Welcome"),
-        new Label("This is ArgonUI.")
+    return new GroupView (
+        new Text("Welcome"),
+        new Text("This is SiliconUI.")
     )
     .vertical
     .padding(20)
@@ -156,9 +154,9 @@ override View content() {
 
 ```d
 @EntryPoint
-class MyApplication : ArgonApplication {
+class MyApplication : SiliconApplication {
     override View content() {
-        return new Label("Running");
+        return new Text("Running");
     }
 }
 ```
@@ -173,20 +171,20 @@ The template `FindMainActivity` inspects `__traits(allMembers, app)` and selects
 
 `runEntryPoint` constructs that class and calls `runApplication()`.
 
-### `ArgonApplication`
+### `SiliconApplication`
 
-`ArgonApplication` is the application/root manager. Override `content()` to provide the main view tree. Override `overlays()` when you need top-level views rendered above the main content. Override `windowProperties()` to customize the window.
+`SiliconApplication` is the application/root manager. Override `content()` to provide the main view tree. Override `overlays()` when you need top-level views rendered above the main content. Override `windowProperties()` to customize the window.
 
 ```d
 @EntryPoint
-class MyApplication : ArgonApplication {
+class MyApplication : SiliconApplication {
     override View content() {
-        return new Label("Main content");
+        return new Text("Main content");
     }
 
     override WindowProperties windowProperties() {
         WindowProperties properties;
-        properties.title = "My ArgonUI App";
+        properties.title = "My SiliconUI App";
         properties.width = 900;
         properties.height = 600;
         properties.targetFPS = 120;
@@ -195,19 +193,19 @@ class MyApplication : ArgonApplication {
 }
 ```
 
-The source's default `WindowProperties` values are title `"ArgonUI"`, width `600`, height `800`, and `targetFPS = 120`. The current render loop enables VSync; it does not read `targetFPS`.
+The source's default `WindowProperties` values are title `"SiliconUI"`, width `600`, height `800`, and `targetFPS = 120`. The current render loop enables VSync; it does not read `targetFPS`.
 
 ## The view tree
 
 Every visible UI element is a `View`. The application is the root of the main view tree. A view can have zero, one, or multiple children depending on its class.
 
 ```text
-ArgonApplication
+SiliconApplication
 └── content()
     └── GroupView
-        ├── Label
+        ├── Text
         └── GestureDetector
-            └── Label
+            └── Text
 
 overlays()
 └── overlay views (drawn above the main tree)
@@ -221,9 +219,9 @@ The core types are:
 | `LeafView` | A view with no child |
 | `WrapperView` | A view with one child |
 | `GroupView` | A view with multiple children |
-| `Label` | TTF-backed text view with width-based wrapping |
+| `Text` | TTF-backed text view with width-based wrapping |
 | `GestureDetector` | Wrapper view that recognizes pointer gestures |
-| `ArgonApplication` | Application root and lifecycle manager |
+| `SiliconApplication` | Application root and lifecycle manager |
 
 ### `StyleBuilder`
 
@@ -266,7 +264,7 @@ A wrapper owns one `View` child. It is useful when a single child needs layout, 
 
 ```d
 new WrapperView(
-    new Label("Inside a wrapper")
+    new Text("Inside a wrapper")
 )
     .padding(16)
     .backgroundColor(Color.slate);
@@ -280,28 +278,28 @@ A group owns multiple children and performs row, column, or stack layout.
 
 ```d
 new GroupView(
-    new Label("First"),
-    new Label("Second"),
-    new Label("Third")
+    new Text("First"),
+    new Text("Second"),
+    new Text("Third")
 )
-    .vertical
-    .verticalGap(8);
+.vertical
+.verticalGap(8);
 ```
 
 The source provides both a variadic constructor and an array-based constructor. Children can also be changed at runtime:
 
 ```d
 auto group = new GroupView();
-group.addChild(new Label("Added"));
+group.addChild(new Text("Added"));
 group.removeChild(/* a View reference */);
 ```
 
 `addChild` ignores a null child and avoids adding the same child reference twice. `removeChild` removes the matching child and clears its parent relationship when appropriate.
 
-### `Label`
+### `Text`
 
 ```d
-new Label(
+new Text(
     "Hello",
     1.0f,
     Color(255, 255, 255, 255)
@@ -317,7 +315,7 @@ Constructor arguments:
 Methods:
 
 ```d
-auto label = new Label("Updated text")
+auto text = new Text("Updated text")
     .fontPath("assets/fonts/Inter-Regular.ttf")
     .fontSize(18)
     .fontWeight(700)
@@ -325,15 +323,15 @@ auto label = new Label("Updated text")
     .lineHeight(24)
     .wrap(true);
 
-label.setText("Changed text");
-string current = label.getText();
+text.setText("Changed text");
+string current = text.getText();
 ```
 
 Text wraps by default and its measured height grows with the number of wrapped lines. Set `.wrap(false)` to disable automatic wrapping. `.lineHeight(0)` uses the font's natural line height. Font weight values below `600` use the regular face; `600` and above enable SDL_ttf's bold style. Provide the TTF file with `.fontPath(...)`; the default path is DejaVu Sans on Linux, Arial on Windows, and Arial on macOS. `setText` updates the cached text and marks the view for the required style/layout refresh.
 
 ## Layout and sizing
 
-ArgonUI uses a constraint-based layout pass:
+SiliconUI uses a constraint-based layout pass:
 
 1. A parent passes `BoxConstraints` down to a child.
 2. The child calculates its own desired size and content size.
@@ -366,7 +364,7 @@ Percentage sizing is resolved against the available parent constraints. A percen
 - `padding` is space inside the view, between its frame and its content.
 
 ```d
-new Label("Padded")
+new Text("Padded")
     .margin(8)
     .padding(12);
 ```
@@ -593,7 +591,7 @@ Pointer events are routed through `PointerRouter`. The router hit-tests the view
 
 ```d
 new GestureDetector(
-    new Label("Tap me")
+    new Text("Tap me")
 )
 .size(220, 64)
 .cornerRadius(16)
@@ -821,14 +819,14 @@ Overlays are separate root views rendered above the main content tree. They are 
 
 ```d
 @EntryPoint
-class MyApplication : ArgonApplication {
+class MyApplication : SiliconApplication {
     override View content() {
-        return new Label("Main screen");
+        return new Text("Main screen");
     }
 
     override View[] overlays() {
         return [
-            new Label("Overlay")
+            new Text("Overlay")
                 .padding(12)
                 .backgroundColor(Color.zinc)
         ];
@@ -886,16 +884,16 @@ The window manager's rendering loop uses scope-based cleanup. When the loop exit
 
 ### Why references exist
 
-Views form a parent/child tree. `parentReference` points from a child to its parent, while `appReference` points to the owning `ArgonApplication`. These references are used for navigating the tree and accessing application context.
+Views form a parent/child tree. `parentReference` points from a child to its parent, while `appReference` points to the owning `SiliconApplication`. These references are used for navigating the tree and accessing application context.
 
 The source exposes:
 
 ```d
 View parentReference;
-ArgonApplication appReference;
+SiliconApplication appReference;
 
-ArgonApplication application();
-void setApplication(ArgonApplication app);
+SiliconApplication application();
+void setApplication(SiliconApplication app);
 T parentAs(T)();
 ```
 
@@ -931,10 +929,10 @@ After the chain, `savedView` refers to the created `LeafView` through the `View`
 A more specific reference can be used when the static view type is compatible:
 
 ```d
-Label savedLabel;
+Text savedText;
 
-auto label = new Label("Referenced")
-    .setReference(savedLabel);
+auto text = new Text("Referenced")
+    .setReference(savedText);
 ```
 
 `setReference` does **not**:
@@ -961,7 +959,7 @@ This section summarizes the public API visible in `package.d`. Fluent properties
 | Field | Type | Default | Meaning |
 |---|---|---:|---|
 | `isRunning` | `bool` | `false` | Loop running state |
-| `title` | `string` | `"ArgonUI"` | Window title |
+| `title` | `string` | `"SiliconUI"` | Window title |
 | `height` | `int` | `800` | Window height |
 | `width` | `int` | `600` | Window width |
 | `targetFPS` | `uint` | `120` | Declared target; not currently used by the loop |
@@ -1141,7 +1139,7 @@ Public members and methods:
 - Traverses children for frame/event/animation processing.
 - Calculates row, column, wrapping, and stack placement according to its layout style.
 
-### `Label`
+### `Text`
 
 - `this(string text = "", float scale = 1.0f, Color textColor = white)`.
 - `setText(string)`: change text and invalidate the relevant cached state.
@@ -1264,7 +1262,7 @@ Contains `pointer`, `phase`, `x`, `y`, `deltaX`, `deltaY`, `time`, and `inside`.
 
 These are the value types used by the styling API. Construct or assign them using the field/constructor definitions in the package source. Their values are consumed by the renderer to calculate transforms, corner geometry, border geometry, and shadow geometry.
 
-### `ArgonRenderer`
+### `SiliconRenderer`
 
 The renderer converts a `BoxStyle` into SDL geometry. The source implementation:
 
@@ -1283,7 +1281,7 @@ Its low-level geometry helpers are implementation details rather than applicatio
 
 Applications normally use `GestureDetector` and do not need to instantiate or call `PointerRouter` directly.
 
-## Extending ArgonUI
+## Extending SiliconUI
 
 ### Create a custom Component
 
@@ -1310,7 +1308,7 @@ class Caption : WrapperView {
     }
 
     override View content() {
-        return new Label(caption);
+        return new Text(caption);
     }
 }
 ```
@@ -1319,8 +1317,8 @@ class Caption : WrapperView {
 class MyGroup : GroupView {
     override View[] content() {
         return [
-            new Label("First child"),
-            new Label("Second child"),
+            new Text("First child"),
+            new Text("Second child"),
             new LeafView()
                 .size(100, 100)
                 .backgroundColor(Color.redColor)
@@ -1336,7 +1334,7 @@ class ActionButton : GestureDetector {
     alias onTap = GestureDetector.onTap;
 
     this(string title) {
-        super(new Label(title));
+        super(new Text(title));
         size(220, 56);
         cornerRadius(14);
         backgroundColor(Color.blueColor);
@@ -1356,7 +1354,7 @@ A helper function is suitable for a small, simple composition:
 
 ```d
 View makeTitle(string text) {
-    return new Label(text)
+    return new Text(text)
         .padding(8);
 }
 ```
@@ -1367,7 +1365,7 @@ Use a class when the component has internal state, complex event handling, or be
 
 The following points are important when using the supplied implementation:
 
-1. **Text rendering:** `Label` uses SDL3_ttf. Applications must provide an available TTF font file when the platform default font path is not present.
+1. **Text rendering:** `Text` uses SDL3_ttf. Applications must provide an available TTF font file when the platform default font path is not present.
 2. **Animation shorthand:** the `(value, self)` shorthand in older examples is not implemented. Pass an `Animation` or use the receiver-aware animation factory overload.
 3. **Frame rate:** `WindowProperties.targetFPS` exists, but the render loop does not use it. VSync is enabled on the SDL renderer.
 4. **Dirty flags:** direct mutation of style data must be followed by the appropriate dirty-marking method.
@@ -1376,7 +1374,7 @@ The following points are important when using the supplied implementation:
 7. **Constructor order:** if an overridden `content()` reads subclass fields, initialize those fields before calling `super()`.
 8. **Gesture method name hiding:** overriding a protected gesture hook can hide the matching fluent callback registration method. Add an alias if both are required.
 9. **Pointer hover:** hover behavior is intended for mouse pointer movement; it is not a substitute for touch input.
-10. **SDL lifecycle:** the window manager owns SDL initialization and cleanup for the application loop. Avoid independently quitting SDL while the ArgonUI loop is active.
+10. **SDL lifecycle:** the window manager owns SDL initialization and cleanup for the application loop. Avoid independently quitting SDL while the SiliconUI loop is active.
 
 ---
 
@@ -1387,7 +1385,7 @@ The following points are important when using the supplied implementation:
 ```d
 override View content() {
     return new WrapperView(
-        new Label("Centered")
+        new Text("Centered")
     )
     .percentSize(100, 100)
     .centerBoth;
@@ -1398,8 +1396,8 @@ override View content() {
 
 ```d
 new GroupView(
-    new Label("Card title"),
-    new Label("Card description")
+    new Text("Card title"),
+    new Text("Card description")
 )
 .vertical
 .verticalGap(8)
@@ -1412,7 +1410,7 @@ new GroupView(
 ### Interactive view
 
 ```d
-new GestureDetector(new Label("Click"))
+new GestureDetector(new Text("Click"))
     .size(180, 56)
     .backgroundColor(Color.blueColor)
     .cornerRadius(12)
